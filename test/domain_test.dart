@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skillswap_verifier/assessment/domain/models/review_deadline_policy.dart';
 import 'package:skillswap_verifier/assessment/domain/models/rubric.dart';
 import 'package:skillswap_verifier/assessment/domain/models/verification_case.dart';
+import 'package:skillswap_verifier/moderation/domain/models/dispute.dart';
+import 'package:skillswap_verifier/moderation/domain/models/dispute_evidence.dart';
 import 'package:skillswap_verifier/recognition/domain/models/redeemable_benefit.dart';
 import 'package:skillswap_verifier/recognition/domain/models/shareable_credential.dart';
 import 'package:skillswap_verifier/recognition/domain/models/wallet.dart';
@@ -118,6 +121,170 @@ void main() {
         'Verifiqué SQL\nhttps://skillswap.pe/c/t');
   });
 
+  group('Plazo de actividad', () {
+    test('lee la política y nombra el plan y el plazo', () {
+      final premium = ReviewDeadlinePolicy.fromJson({
+        'plan': 'Premium', 'amount': 24, 'unit': 'Hours', 'definedBySenior': true,
+        'updatedByUserId': 7, 'updatedAt': '2026-11-25T15:00:00Z',
+      });
+      expect(premium.planLabel, 'Plan mensual');
+      expect(premium.amountLabel, '24 horas');
+      expect(premium.definedBySenior, isTrue);
+      expect(premium.updatedAt, isNotNull);
+    });
+
+    test('plazo por defecto del plan gratuito, sin definir por un senior', () {
+      final free = ReviewDeadlinePolicy.fromJson({
+        'plan': 'Free', 'amount': 1, 'unit': 'BusinessDays', 'definedBySenior': false,
+        'updatedByUserId': null, 'updatedAt': null,
+      });
+      expect(free.planLabel, 'Plan gratuito');
+      expect(free.amountLabel, '1 día hábil');
+      expect(free.definedBySenior, isFalse);
+      expect(free.updatedAt, isNull);
+      expect(ReviewDeadlinePolicy.fromJson({'plan': 'Free', 'amount': 3, 'unit': 'BusinessDays'}).amountLabel,
+          '3 días hábiles');
+    });
+  });
+
+  group('Disputa', () {
+    final json = {
+      'id': 12,
+      'sourceType': 'CertificateReview',
+      'sourceReferenceId': 77,
+      'reason': 'DuplicateFile, HolderNameMismatch',
+      'status': 'Pending',
+      'outcome': null,
+      'resolutionNotes': null,
+      'assignedVerifierUserId': 7,
+      'assignedToSenior': true,
+      'assignedAt': '2026-11-20T10:05:00Z',
+      'raisedAt': '2026-11-20T10:00:00Z',
+      'resolvedAt': null,
+    };
+
+    test('lee la disputa pendiente y traduce los motivos', () {
+      final dispute = Dispute.fromJson(json);
+      expect(dispute.id, 12);
+      expect(dispute.sourceLabel, 'Certificado sospechoso');
+      expect(dispute.isPending, isTrue);
+      expect(dispute.outcomeLabel, isNull);
+      expect(dispute.reasons, [
+        'Este archivo es idéntico a uno ya registrado por otro Estudiante',
+        'El titular del certificado no coincide con el nombre real de la cuenta',
+      ]);
+    });
+
+    test('una disputa resuelta dice cómo quedó el certificado', () {
+      final upheld = Dispute.fromJson({...json, 'status': 'Resolved', 'outcome': 'Upheld'});
+      final overturned = Dispute.fromJson({...json, 'status': 'Resolved', 'outcome': 'Overturned'});
+      expect(upheld.isPending, isFalse);
+      expect(upheld.outcomeLabel, 'Certificado verificado');
+      expect(overturned.outcomeLabel, 'Certificado rechazado');
+    });
+
+    test('un motivo desconocido se muestra tal cual y uno vacío se ignora', () {
+      expect(Dispute.fromJson({...json, 'reason': 'NuevaRegla,'}).reasons, ['NuevaRegla']);
+    });
+  });
+
+  group('Evidencia de la disputa', () {
+    final certificate = {
+      'id': 77,
+      'holderName': 'Ana Pérez',
+      'institutionName': 'Coursera',
+      'courseName': 'SQL básico',
+      'issueDate': '2026-03-05',
+      'certificateNumber': 'C-123',
+      'verificationCode': 'V-9',
+      'verificationUrl': 'https://coursera.org/verify/V-9',
+      'status': 'Suspicious',
+      'riskLevel': 'HighRisk',
+      'holderNameMismatch': true,
+      'createdAt': '2026-11-20T09:00:00Z',
+      'fileUrl': 'https://files.test/c.pdf',
+    };
+    final dispute = {
+      'id': 12, 'sourceType': 'CertificateReview', 'sourceReferenceId': 77, 'reason': 'DuplicateFile',
+      'status': 'Pending',
+    };
+
+    test('lee el certificado en revisión con su fecha y su riesgo', () {
+      final evidence = DisputeEvidence.fromJson({'dispute': dispute, 'certificate': certificate});
+      final cert = evidence.certificate!;
+      expect(evidence.dispute.id, 12);
+      expect(cert.issueDateLabel, '05/03/2026');
+      expect(cert.riskLabel, 'Riesgo alto');
+      expect(cert.holderNameMismatch, isTrue);
+      expect(cert.fileUrl, 'https://files.test/c.pdf');
+    });
+
+    test('el certificado puede venir null y los riesgos se nombran en español', () {
+      expect(DisputeEvidence.fromJson({'dispute': dispute, 'certificate': null}).certificate, isNull);
+      expect(CertificateEvidence.fromJson({...certificate, 'riskLevel': 'LowRisk'}).riskLabel, 'Riesgo bajo');
+      expect(CertificateEvidence.fromJson({...certificate, 'riskLevel': 'Review'}).riskLabel, 'Requiere revisión');
+    });
+
+    test('dice si el titular coincidió, no coincidió o no se pudo comparar', () {
+      expect(CertificateEvidence.fromJson({...certificate, 'holderNameComparison': 'Match'}).holderNameComparison, 'Match');
+      expect(CertificateEvidence.fromJson({...certificate, 'holderNameComparison': 'NotComparable'}).holderNameComparison,
+          'NotComparable');
+    });
+
+    test('sin el campo nuevo se deduce de holderNameMismatch', () {
+      expect(CertificateEvidence.fromJson(certificate).holderNameComparison, 'Mismatch');
+      expect(CertificateEvidence.fromJson({...certificate, 'holderNameMismatch': false}).holderNameComparison,
+          'NotComparable');
+    });
+
+    test('lista los datos que el OCR no pudo leer', () {
+      expect(CertificateEvidence.fromJson(certificate).unreadFields, isEmpty);
+      final unread = CertificateEvidence.fromJson({
+        ...certificate,
+        'holderName': null,
+        'certificateNumber': '',
+        'verificationCode': null,
+        'issueDate': null,
+      });
+      expect(unread.holderUnread, isTrue);
+      expect(unread.unreadFields, ['titular', 'fecha de emisión', 'número de certificado', 'código de verificación']);
+    });
+
+    test('lee los certificados ya registrados que coinciden, sin datos de su dueño', () {
+      final evidence = DisputeEvidence.fromJson({
+        'dispute': dispute,
+        'certificate': certificate,
+        'matches': [
+          {
+            'certificateId': 31,
+            'matchedBy': ['DuplicateFile', 'DuplicateVerificationCode'],
+            'holderName': 'Víctor Alberca',
+            'institutionName': 'Instituto de Tecnología Andina',
+            'courseName': 'UX/UI Design',
+            'issueDate': '2026-10-20',
+            'certificateNumber': null,
+            'verificationCode': 'ITA-UXD-2026-0421',
+            'status': 'Unverified',
+            'createdAt': '2026-11-26T07:32:00Z',
+            'fileUrl': 'https://files.test/original.pdf',
+          },
+          {'certificateId': 32, 'matchedBy': ['DuplicateCertificateNumber'], 'status': 'Verified', 'fileUrl': null},
+        ],
+      });
+      final first = evidence.matches.first;
+      expect(evidence.matches.length, 2);
+      expect(first.matchedByLabels, ['Mismo archivo', 'Mismo código de verificación']);
+      expect(first.statusLabel, 'Sin verificar');
+      expect(first.hasFile, isTrue);
+      expect(evidence.matches.last.statusLabel, 'Verificado');
+      expect(evidence.matches.last.hasFile, isFalse);
+    });
+
+    test('un backend sin matches se lee como lista vacía', () {
+      expect(DisputeEvidence.fromJson({'dispute': dispute, 'certificate': certificate}).matches, isEmpty);
+    });
+  });
+
   group('Formatos', () {
     test('nombre de la habilidad a partir del tag', () {
       expect(skillLabel('python-data-science'), 'Python data science');
@@ -132,6 +299,11 @@ void main() {
     });
 
     test('día ISO para las métricas', () => expect(isoDay(DateTime(2026, 3, 5)), '2026-03-05'));
+
+    test('día sin hora para las fechas de emisión', () {
+      expect(shortDay(DateTime(2026, 3, 5)), '05/03/2026');
+      expect(shortDay(null), '—');
+    });
   });
 
   test('ApiException toma el detail del ProblemDetail', () {

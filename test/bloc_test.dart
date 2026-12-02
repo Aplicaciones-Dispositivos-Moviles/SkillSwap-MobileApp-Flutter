@@ -2,13 +2,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skillswap_verifier/assessment/application/bloc/case_review_bloc.dart';
 import 'package:skillswap_verifier/assessment/application/bloc/cases_bloc.dart';
 import 'package:skillswap_verifier/assessment/application/bloc/reevaluation_bloc.dart';
+import 'package:skillswap_verifier/assessment/application/bloc/review_deadline_bloc.dart';
 import 'package:skillswap_verifier/assessment/domain/models/reevaluation_candidate.dart';
+import 'package:skillswap_verifier/assessment/domain/models/review_deadline_policy.dart';
 import 'package:skillswap_verifier/assessment/domain/models/verification_case.dart';
 import 'package:skillswap_verifier/assessment/domain/models/verifier_profile.dart';
 import 'package:skillswap_verifier/assessment/domain/repositories/verification_case_repository.dart';
 import 'package:skillswap_verifier/iam/application/bloc/session_bloc.dart';
 import 'package:skillswap_verifier/iam/domain/models/auth_user.dart';
 import 'package:skillswap_verifier/iam/domain/repositories/auth_repository.dart';
+import 'package:skillswap_verifier/moderation/application/bloc/dispute_detail_bloc.dart';
+import 'package:skillswap_verifier/moderation/application/bloc/disputes_bloc.dart';
+import 'package:skillswap_verifier/moderation/domain/models/dispute.dart';
+import 'package:skillswap_verifier/moderation/domain/models/dispute_evidence.dart';
+import 'package:skillswap_verifier/moderation/domain/repositories/moderation_repository.dart';
 import 'package:skillswap_verifier/recognition/application/bloc/store_bloc.dart';
 import 'package:skillswap_verifier/recognition/domain/models/redeemable_benefit.dart';
 import 'package:skillswap_verifier/recognition/domain/models/shareable_credential.dart';
@@ -47,6 +54,12 @@ VerifierProfile _profile({bool available = false, bool suspended = false}) => Ve
       'rating': 4.5, 'reviewCount': 3, 'suspended': suspended,
     });
 
+ReviewDeadlinePolicy _deadline(String plan, int amount, {bool bySenior = false}) => ReviewDeadlinePolicy.fromJson({
+      'plan': plan, 'amount': amount, 'unit': plan == 'Premium' ? 'Hours' : 'BusinessDays',
+      'definedBySenior': bySenior, 'updatedByUserId': bySenior ? 7 : null,
+      'updatedAt': bySenior ? '2026-11-25T15:00:00Z' : null,
+    });
+
 class FakeCaseRepository implements VerificationCaseRepository {
   VerifierProfile? profile;
   bool failAvailability = false;
@@ -65,6 +78,11 @@ class FakeCaseRepository implements VerificationCaseRepository {
   String? sentDecision;
   String? sentNotes;
   bool alreadyResolved = false;
+  List<ReviewDeadlinePolicy> deadlines = [_deadline('Premium', 24), _deadline('Free', 3)];
+  bool failDeadlines = false;
+  bool forbidDefine = false;
+  int? definedHours;
+  int? definedDays;
 
   @override
   Future<CaseDetail> getCaseDetail(int caseId) async => CaseDetail(_case(), null, const []);
@@ -123,6 +141,89 @@ class FakeCaseRepository implements VerificationCaseRepository {
     orderedType = sourceType;
     orderedId = sourceId;
     orderedJustification = justification;
+  }
+
+  @override
+  Future<List<ReviewDeadlinePolicy>> getReviewDeadlines() async {
+    if (failDeadlines) throw const ApiException('Sin conexión', status: 503);
+    return deadlines;
+  }
+
+  @override
+  Future<List<ReviewDeadlinePolicy>> defineReviewDeadlines({
+    required int premiumPlanHours,
+    required int freePlanBusinessDays,
+  }) async {
+    if (forbidDefine) throw const ApiException('Solo un Verificador senior define el plazo', status: 403);
+    definedHours = premiumPlanHours;
+    definedDays = freePlanBusinessDays;
+    return deadlines = [
+      _deadline('Premium', premiumPlanHours, bySenior: true),
+      _deadline('Free', freePlanBusinessDays, bySenior: true),
+    ];
+  }
+}
+
+Dispute _dispute(int id, {bool resolved = false}) => Dispute.fromJson({
+      'id': id, 'sourceType': 'CertificateReview', 'sourceReferenceId': 40 + id,
+      'reason': 'DuplicateFile, HolderNameMismatch', 'status': resolved ? 'Resolved' : 'Pending',
+      'outcome': resolved ? 'Upheld' : null, 'resolutionNotes': resolved ? 'El archivo es legítimo' : null,
+      'assignedToSenior': true, 'raisedAt': '2026-11-20T10:00:00Z',
+      'resolvedAt': resolved ? '2026-11-21T10:00:00Z' : null,
+    });
+
+DisputeEvidence _evidence(int id, {bool resolved = false, bool withCertificate = true}) => DisputeEvidence.fromJson({
+      'dispute': {
+        'id': id, 'sourceType': 'CertificateReview', 'sourceReferenceId': 40 + id,
+        'reason': 'DuplicateFile', 'status': resolved ? 'Resolved' : 'Pending',
+        'outcome': resolved ? 'Upheld' : null, 'assignedToSenior': true, 'raisedAt': '2026-11-20T10:00:00Z',
+      },
+      'certificate': withCertificate
+          ? {
+              'id': 40 + id, 'holderName': 'Ana Pérez', 'institutionName': 'Coursera', 'courseName': 'SQL básico',
+              'issueDate': '2026-03-05', 'certificateNumber': 'C-123', 'verificationCode': 'V-9',
+              'verificationUrl': 'https://coursera.org/verify/V-9', 'status': 'Suspicious', 'riskLevel': 'HighRisk',
+              'holderNameMismatch': true, 'createdAt': '2026-11-20T09:00:00Z', 'fileUrl': 'https://files.test/c.pdf',
+            }
+          : null,
+    });
+
+class FakeModerationRepository implements ModerationRepository {
+  bool forbid = false;
+  bool fail = false;
+  bool? askedForResolved;
+  bool alreadyResolved = false;
+  bool missingCertificate = false;
+  bool resolvedEvidence = false;
+  String? sentOutcome;
+  String? sentNotes;
+  int? resolvedId;
+
+  @override
+  Future<List<Dispute>> getDisputes({bool resolved = false}) async {
+    askedForResolved = resolved;
+    if (forbid) throw const ApiException('No eres un Verificador habilitado', status: 403);
+    if (fail) throw const ApiException('Sin conexión', status: 503);
+    return resolved ? [_dispute(9, resolved: true)] : [_dispute(1), _dispute(2)];
+  }
+
+  @override
+  Future<DisputeEvidence> getEvidence(int disputeId) async {
+    if (forbid) throw const ApiException('No eres el revisor de esta disputa', status: 403);
+    return _evidence(disputeId, resolved: resolvedEvidence, withCertificate: !missingCertificate);
+  }
+
+  @override
+  Future<Dispute> resolveDispute(int disputeId, {required String outcome, required String resolutionNotes}) async {
+    if (alreadyResolved) throw const ApiException('La disputa ya fue resuelta', status: 409);
+    resolvedId = disputeId;
+    sentOutcome = outcome;
+    sentNotes = resolutionNotes;
+    return Dispute.fromJson({
+      'id': disputeId, 'sourceType': 'CertificateReview', 'sourceReferenceId': 40 + disputeId,
+      'reason': 'DuplicateFile', 'status': 'Resolved', 'outcome': outcome, 'resolutionNotes': resolutionNotes,
+      'assignedToSenior': true,
+    });
   }
 }
 
@@ -653,6 +754,264 @@ void main() {
       expect(_candidate(5).kindLabel, 'Quiz aprobado con revisión');
       expect(_candidate(5, caseType: 'MiniProject').kindLabel, 'Mini proyecto aprobado');
       expect(_candidate(5, type: 'Attempt', caseType: null).key, 'Attempt-5');
+    });
+  });
+
+  group('ReviewDeadlineBloc', () {
+    Future<(ReviewDeadlineBloc, FakeCaseRepository)> loadedBloc({FakeCaseRepository? repo}) async {
+      final fake = repo ?? FakeCaseRepository();
+      final bloc = ReviewDeadlineBloc(caseRepository: fake)..add(const ReviewDeadlinesRequested());
+      await expectLater(bloc.stream, emitsInOrder([isA<ReviewDeadlineLoading>(), isA<ReviewDeadlineLoaded>()]));
+      return (bloc, fake);
+    }
+
+    test('carga el plazo del plan mensual y del gratuito', () async {
+      final bloc = ReviewDeadlineBloc(caseRepository: FakeCaseRepository())..add(const ReviewDeadlinesRequested());
+      await expectLater(
+        bloc.stream,
+        emitsInOrder([
+          isA<ReviewDeadlineLoading>(),
+          isA<ReviewDeadlineLoaded>()
+              .having((s) => s.premium?.amount, 'premium', 24)
+              .having((s) => s.free?.amount, 'free', 3),
+        ]),
+      );
+      await bloc.close();
+    });
+
+    test('si la carga falla muestra el error', () async {
+      final bloc = ReviewDeadlineBloc(caseRepository: FakeCaseRepository()..failDeadlines = true)
+        ..add(const ReviewDeadlinesRequested());
+      await expectLater(
+        bloc.stream,
+        emitsInOrder([
+          isA<ReviewDeadlineLoading>(),
+          isA<ReviewDeadlineError>().having((s) => s.message, 'message', 'Sin conexión'),
+        ]),
+      );
+      await bloc.close();
+    });
+
+    test('guarda el plazo y deja la lista actualizada con el aviso', () async {
+      final (bloc, repo) = await loadedBloc();
+      bloc.add(const ReviewDeadlinesSaved(premiumHours: '12', freeBusinessDays: '2'));
+      await expectLater(
+        bloc.stream,
+        emitsInOrder([
+          isA<ReviewDeadlineLoaded>().having((s) => s.saving, 'saving', true),
+          isA<ReviewDeadlineLoaded>()
+              .having((s) => s.premium?.amount, 'premium', 12)
+              .having((s) => s.free?.definedBySenior, 'definedBySenior', true)
+              .having((s) => s.notice, 'notice', 'Plazo de actividad guardado'),
+        ]),
+      );
+      expect(repo.definedHours, 12);
+      expect(repo.definedDays, 2);
+      await bloc.close();
+    });
+
+    test('rechaza horas fuera de 1 a 48 sin llamar al backend', () async {
+      final (bloc, repo) = await loadedBloc();
+      bloc.add(const ReviewDeadlinesSaved(premiumHours: '49', freeBusinessDays: '2'));
+      await expectLater(
+        bloc.stream,
+        emits(isA<ReviewDeadlineLoaded>().having((s) => s.error, 'error', 'Las horas del plan mensual van de 1 a 48')),
+      );
+      expect(repo.definedHours, isNull);
+      await bloc.close();
+    });
+
+    test('rechaza días hábiles fuera de 1 a 5 o vacíos sin llamar al backend', () async {
+      final (bloc, repo) = await loadedBloc();
+      bloc.add(const ReviewDeadlinesSaved(premiumHours: '24', freeBusinessDays: '6'));
+      await expectLater(
+        bloc.stream,
+        emits(isA<ReviewDeadlineLoaded>()
+            .having((s) => s.error, 'error', 'Los días hábiles del plan gratuito van de 1 a 5')),
+      );
+      bloc.add(const ReviewDeadlinesSaved(premiumHours: '', freeBusinessDays: '2'));
+      await expectLater(
+        bloc.stream,
+        emits(isA<ReviewDeadlineLoaded>().having((s) => s.error, 'error', 'Las horas del plan mensual van de 1 a 48')),
+      );
+      expect(repo.definedDays, isNull);
+      await bloc.close();
+    });
+
+    test('quien no es senior recibe el aviso del 403 y conserva el plazo vigente', () async {
+      final (bloc, _) = await loadedBloc(repo: FakeCaseRepository()..forbidDefine = true);
+      bloc.add(const ReviewDeadlinesSaved(premiumHours: '12', freeBusinessDays: '2'));
+      await expectLater(
+        bloc.stream,
+        emitsInOrder([
+          isA<ReviewDeadlineLoaded>().having((s) => s.saving, 'saving', true),
+          isA<ReviewDeadlineLoaded>()
+              .having((s) => s.error, 'error', 'Solo un Verificador senior define el plazo')
+              .having((s) => s.premium?.amount, 'premium', 24),
+        ]),
+      );
+      await bloc.close();
+    });
+  });
+
+  group('DisputesBloc', () {
+    test('carga las disputas pendientes', () async {
+      final repo = FakeModerationRepository();
+      final bloc = DisputesBloc(moderationRepository: repo)..add(const DisputesRequested());
+      await expectLater(
+        bloc.stream,
+        emitsInOrder([
+          isA<DisputesLoading>(),
+          isA<DisputesLoaded>()
+              .having((s) => s.disputes.length, 'disputes', 2)
+              .having((s) => s.resolved, 'resolved', false),
+        ]),
+      );
+      expect(repo.askedForResolved, isFalse);
+      await bloc.close();
+    });
+
+    test('pide las resueltas cuando se cambia el filtro', () async {
+      final repo = FakeModerationRepository();
+      final bloc = DisputesBloc(moderationRepository: repo)..add(const DisputesRequested(resolved: true));
+      await expectLater(
+        bloc.stream,
+        emitsInOrder([
+          isA<DisputesLoading>(),
+          isA<DisputesLoaded>()
+              .having((s) => s.resolved, 'resolved', true)
+              .having((s) => s.disputes.single.outcomeLabel, 'outcome', 'Certificado verificado'),
+        ]),
+      );
+      expect(repo.askedForResolved, isTrue);
+      await bloc.close();
+    });
+
+    test('quien no es Verificador habilitado recibe 403', () async {
+      final bloc = DisputesBloc(moderationRepository: FakeModerationRepository()..forbid = true)
+        ..add(const DisputesRequested());
+      await expectLater(bloc.stream, emitsInOrder([isA<DisputesLoading>(), isA<DisputesForbidden>()]));
+      await bloc.close();
+    });
+
+    test('si la carga falla muestra el error', () async {
+      final bloc = DisputesBloc(moderationRepository: FakeModerationRepository()..fail = true)
+        ..add(const DisputesRequested());
+      await expectLater(
+        bloc.stream,
+        emitsInOrder([
+          isA<DisputesLoading>(),
+          isA<DisputesError>().having((s) => s.message, 'message', 'Sin conexión'),
+        ]),
+      );
+      await bloc.close();
+    });
+  });
+
+  group('DisputeDetailBloc', () {
+    Future<(DisputeDetailBloc, FakeModerationRepository)> loadedBloc({FakeModerationRepository? repo}) async {
+      final fake = repo ?? FakeModerationRepository();
+      final bloc = DisputeDetailBloc(moderationRepository: fake)..add(const DisputeEvidenceRequested(7));
+      await expectLater(bloc.stream, emitsInOrder([isA<DisputeDetailLoading>(), isA<DisputeDetailLoaded>()]));
+      return (bloc, fake);
+    }
+
+    test('carga la disputa con el certificado en revisión', () async {
+      final bloc = DisputeDetailBloc(moderationRepository: FakeModerationRepository())
+        ..add(const DisputeEvidenceRequested(7));
+      await expectLater(
+        bloc.stream,
+        emitsInOrder([
+          isA<DisputeDetailLoading>(),
+          isA<DisputeDetailLoaded>()
+              .having((s) => s.evidence.dispute.id, 'dispute', 7)
+              .having((s) => s.evidence.certificate?.courseName, 'course', 'SQL básico'),
+        ]),
+      );
+      await bloc.close();
+    });
+
+    test('si no eres el revisor muestra el motivo del 403', () async {
+      final bloc = DisputeDetailBloc(moderationRepository: FakeModerationRepository()..forbid = true)
+        ..add(const DisputeEvidenceRequested(7));
+      await expectLater(
+        bloc.stream,
+        emitsInOrder([
+          isA<DisputeDetailLoading>(),
+          isA<DisputeDetailError>().having((s) => s.message, 'message', 'No eres el revisor de esta disputa'),
+        ]),
+      );
+      await bloc.close();
+    });
+
+    test('verifica el certificado con Upheld y las observaciones sin espacios sobrantes', () async {
+      final (bloc, repo) = await loadedBloc();
+      bloc.add(const DisputeResolutionSubmitted(verify: true, notes: '  El archivo es original  '));
+      await expectLater(
+        bloc.stream,
+        emitsInOrder([
+          isA<DisputeDetailLoaded>().having((s) => s.submitting, 'submitting', true),
+          isA<DisputeResolved>().having((s) => s.resolved.outcomeLabel, 'outcome', 'Certificado verificado'),
+        ]),
+      );
+      expect(repo.resolvedId, 7);
+      expect(repo.sentOutcome, 'Upheld');
+      expect(repo.sentNotes, 'El archivo es original');
+      await bloc.close();
+    });
+
+    test('rechaza el certificado con Overturned', () async {
+      final (bloc, repo) = await loadedBloc();
+      bloc.add(const DisputeResolutionSubmitted(verify: false, notes: 'Es de otro estudiante'));
+      await expectLater(
+        bloc.stream,
+        emitsInOrder([isA<DisputeDetailLoaded>(), isA<DisputeResolved>()]),
+      );
+      expect(repo.sentOutcome, 'Overturned');
+      await bloc.close();
+    });
+
+    test('exige observaciones y no pasa de 2000 caracteres, sin llamar al backend', () async {
+      final (bloc, repo) = await loadedBloc();
+      bloc.add(const DisputeResolutionSubmitted(verify: true, notes: '   '));
+      await expectLater(
+        bloc.stream,
+        emits(isA<DisputeDetailLoaded>().having((s) => s.error, 'error', 'Escribe tus observaciones antes de decidir')),
+      );
+      bloc.add(DisputeResolutionSubmitted(verify: true, notes: 'a' * (Dispute.notesMaxLength + 1)));
+      await expectLater(
+        bloc.stream,
+        emits(isA<DisputeDetailLoaded>().having(
+          (s) => s.error,
+          'error',
+          'Las observaciones no pueden pasar de ${Dispute.notesMaxLength} caracteres',
+        )),
+      );
+      expect(repo.resolvedId, isNull);
+      await bloc.close();
+    });
+
+    test('un 409 avisa que la disputa cambió y marca la lista como desactualizada', () async {
+      final (bloc, _) = await loadedBloc(repo: FakeModerationRepository()..alreadyResolved = true);
+      bloc.add(const DisputeResolutionSubmitted(verify: true, notes: 'Está bien'));
+      await expectLater(
+        bloc.stream,
+        emitsInOrder([
+          isA<DisputeDetailLoaded>().having((s) => s.submitting, 'submitting', true),
+          isA<DisputeDetailLoaded>()
+              .having((s) => s.error, 'error', 'La disputa ya fue resuelta')
+              .having((s) => s.outdated, 'outdated', true),
+        ]),
+      );
+      await bloc.close();
+    });
+
+    test('una disputa ya resuelta no se puede volver a resolver', () async {
+      final (bloc, repo) = await loadedBloc(repo: FakeModerationRepository()..resolvedEvidence = true);
+      bloc.add(const DisputeResolutionSubmitted(verify: false, notes: 'Otra vez'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(repo.resolvedId, isNull);
+      await bloc.close();
     });
   });
 

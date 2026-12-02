@@ -2,7 +2,7 @@ name: skillswap_verifier
 description: "SkillSwap - app del Verificador (Flutter)"
 publish_to: 'none'
 
-version: 1.0.1+2
+version: 1.0.2+3
 
 environment:
   sdk: ^3.13.5
@@ -27,6 +27,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/
   fonts:
     - family: Inter
       fonts:
