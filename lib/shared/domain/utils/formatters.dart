@@ -27,6 +27,13 @@ String shortDate(DateTime? date) {
   return '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}';
 }
 
+// Fecha sin hora: 05/03/2026. Las fechas de emisión no traen hora.
+String shortDay(DateTime? date) {
+  if (date == null) return '—';
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(date.day)}/${two(date.month)}/${date.year}';
+}
+
 // yyyy-MM-dd para los parámetros from/to de las métricas
 String isoDay(DateTime date) {
   String two(int n) => n.toString().padLeft(2, '0');

@@ -54,11 +54,11 @@ class Dispute {
 
   // Motivos que el backend detectó, con su texto en español; uno desconocido se muestra tal cual.
   static const reasonLabels = {
-    'DuplicateFile': 'Archivo ya registrado por otro Estudiante',
-    'DuplicateCertificateNumber': 'Número de certificado repetido',
-    'DuplicateVerificationCode': 'Código de verificación repetido',
-    'HolderNameMismatch': 'El titular no coincide con el nombre registrado',
-    'OcrInconsistencies': 'Datos inconsistentes en la lectura del certificado',
+    'DuplicateFile': 'Este archivo es idéntico a uno ya registrado por otro Estudiante',
+    'DuplicateCertificateNumber': 'El número de certificado ya fue registrado por otro Estudiante',
+    'DuplicateVerificationCode': 'El código de verificación ya fue registrado por otro Estudiante',
+    'HolderNameMismatch': 'El titular del certificado no coincide con el nombre real de la cuenta',
+    'OcrInconsistencies': 'El OCR no pudo leer todos los datos del certificado',
   };
 
   List<String> get reasons => [

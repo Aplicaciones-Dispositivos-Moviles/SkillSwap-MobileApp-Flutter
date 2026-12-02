@@ -99,6 +99,10 @@ class DisputeDetailView extends StatelessWidget {
             )
           else
             _CertificateCard(certificate),
+          if (evidence.matches.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _MatchesSection(evidence.matches),
+          ],
           const SizedBox(height: 16),
           if (dispute.isPending)
             ..._decision(context, submitting, enabled: certificate != null)
@@ -129,6 +133,8 @@ class DisputeDetailView extends StatelessWidget {
     ];
   }
 }
+
+Future<void> _openUrl(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 
 class _InfoCard extends StatelessWidget {
   final String title;
@@ -197,8 +203,6 @@ class _CertificateCard extends StatelessWidget {
 
   const _CertificateCard(this.certificate);
 
-  Future<void> _open(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -222,33 +226,28 @@ class _CertificateCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
+          if (certificate.unreadFields.isNotEmpty) ...[
+            _UnreadNotice(certificate),
+            const SizedBox(height: 12),
+          ],
           _Field('Institución', certificate.institutionName),
           _Field('Titular leído por el OCR', certificate.holderName),
-          if (certificate.holderNameMismatch)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 8),
-              child: StatusChip(
-                'No coincide con el nombre registrado',
-                color: AppColors.error,
-                container: AppColors.errorContainer,
-                icon: Icons.warning_amber_outlined,
-              ),
-            ),
-          _Field('Fecha de emisión', certificate.issueDateLabel),
+          Padding(padding: const EdgeInsets.only(bottom: 8), child: _HolderChip(certificate.holderNameComparison)),
+          _Field('Fecha de emisión', certificate.issueDate == null ? '' : certificate.issueDateLabel),
           _Field('N.º de certificado', certificate.certificateNumber),
           _Field('Código de verificación', certificate.verificationCode),
           _Field('Registrado el', shortDate(certificate.createdAt)),
           const SizedBox(height: 4),
           if (certificate.verificationUrl.isNotEmpty)
             OutlinedButton.icon(
-              onPressed: () => _open(certificate.verificationUrl),
+              onPressed: () => _openUrl(certificate.verificationUrl),
               icon: const Icon(Icons.link),
               label: const Text('Abrir la verificación oficial'),
             ),
           if (fileUrl != null && fileUrl.isNotEmpty) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              onPressed: () => _open(fileUrl),
+              onPressed: () => _openUrl(fileUrl),
               icon: const Icon(Icons.description_outlined),
               label: const Text('Ver archivo del certificado'),
             ),
@@ -274,7 +273,10 @@ class _Field extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
-          Text(value.isEmpty ? '—' : value, style: text.bodyMedium),
+          if (value.isEmpty)
+            Text('No se pudo leer', style: text.bodyMedium?.copyWith(color: AppColors.warning))
+          else
+            Text(value, style: text.bodyMedium),
         ],
       ),
     );
@@ -307,6 +309,153 @@ class _ResolvedCard extends StatelessWidget {
             Text(dispute.resolutionNotes!),
           ],
         ],
+      ),
+    );
+  }
+}
+
+
+// Qué datos no pudo leer el OCR; si falta el titular, el revisor tiene que mirar el nombre en el archivo.
+class _UnreadNotice extends StatelessWidget {
+  final CertificateEvidence certificate;
+
+  const _UnreadNotice(this.certificate);
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: AppColors.warningContainer, borderRadius: BorderRadius.circular(8)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 2, right: 8),
+            child: Icon(Icons.visibility_off_outlined, size: 16, color: AppColors.warning),
+          ),
+          Expanded(
+            child: Text(
+              'El OCR no pudo leer: ${certificate.unreadFields.join(', ')}.'
+              '${certificate.holderUnread ? ' Revisa en el archivo que el nombre del titular sea coherente.' : ''}',
+              style: text.bodySmall?.copyWith(color: AppColors.textPrimary),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Resultado de comparar el titular con el nombre real de la cuenta (la revisión es ciega: no se ve el nombre).
+class _HolderChip extends StatelessWidget {
+  final String comparison;
+
+  const _HolderChip(this.comparison);
+
+  @override
+  Widget build(BuildContext context) {
+    return switch (comparison) {
+      CertificateEvidence.holderMatch => const StatusChip(
+          'El titular coincide con el nombre registrado',
+          icon: Icons.check_circle_outline,
+        ),
+      CertificateEvidence.holderMismatch => const StatusChip(
+          'El titular no coincide con el nombre registrado',
+          color: AppColors.error,
+          container: AppColors.errorContainer,
+          icon: Icons.warning_amber_outlined,
+        ),
+      _ => const StatusChip(
+          'No se pudo comparar el titular con la cuenta',
+          color: AppColors.warning,
+          container: AppColors.warningContainer,
+          icon: Icons.help_outline,
+        ),
+    };
+  }
+}
+
+// Certificados que otras cuentas ya registraron y que coinciden con el que se revisa, para abrirlos y compararlos.
+class _MatchesSection extends StatelessWidget {
+  final List<CertificateMatch> matches;
+
+  const _MatchesSection(this.matches);
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Certificados ya registrados', style: text.titleMedium),
+        const SizedBox(height: 4),
+        Text(
+          'Otras cuentas ya registraron estos certificados. Ábrelos y compáralos con el que estás revisando.',
+          style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 8),
+        for (final match in matches) _MatchCard(match),
+      ],
+    );
+  }
+}
+
+class _MatchCard extends StatelessWidget {
+  final CertificateMatch match;
+
+  const _MatchCard(this.match);
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final fileUrl = match.fileUrl;
+    final course = (match.courseName ?? '').trim();
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text(course.isEmpty ? 'Certificado #${match.certificateId}' : course, style: text.titleSmall)),
+                Text(match.statusLabel, style: text.labelMedium?.copyWith(color: AppColors.textSecondary)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final label in match.matchedByLabels)
+                  StatusChip(
+                    label,
+                    color: AppColors.warning,
+                    container: AppColors.warningContainer,
+                    icon: Icons.content_copy_outlined,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _Field('Institución', match.institutionName ?? ''),
+            _Field('Titular leído por el OCR', match.holderName ?? ''),
+            _Field('Fecha de emisión', match.issueDate == null ? '' : shortDay(match.issueDate)),
+            _Field('N.º de certificado', match.certificateNumber ?? ''),
+            _Field('Código de verificación', match.verificationCode ?? ''),
+            _Field('Registrado el', shortDate(match.createdAt)),
+            const SizedBox(height: 4),
+            if (match.hasFile)
+              OutlinedButton.icon(
+                onPressed: () => _openUrl(fileUrl!),
+                icon: const Icon(Icons.description_outlined),
+                label: const Text('Ver archivo del certificado'),
+              )
+            else
+              Text('Archivo no disponible', style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
+          ],
+        ),
       ),
     );
   }

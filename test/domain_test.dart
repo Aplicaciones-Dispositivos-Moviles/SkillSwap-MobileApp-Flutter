@@ -170,8 +170,8 @@ void main() {
       expect(dispute.isPending, isTrue);
       expect(dispute.outcomeLabel, isNull);
       expect(dispute.reasons, [
-        'Archivo ya registrado por otro Estudiante',
-        'El titular no coincide con el nombre registrado',
+        'Este archivo es idéntico a uno ya registrado por otro Estudiante',
+        'El titular del certificado no coincide con el nombre real de la cuenta',
       ]);
     });
 
@@ -224,6 +224,65 @@ void main() {
       expect(CertificateEvidence.fromJson({...certificate, 'riskLevel': 'LowRisk'}).riskLabel, 'Riesgo bajo');
       expect(CertificateEvidence.fromJson({...certificate, 'riskLevel': 'Review'}).riskLabel, 'Requiere revisión');
     });
+
+    test('dice si el titular coincidió, no coincidió o no se pudo comparar', () {
+      expect(CertificateEvidence.fromJson({...certificate, 'holderNameComparison': 'Match'}).holderNameComparison, 'Match');
+      expect(CertificateEvidence.fromJson({...certificate, 'holderNameComparison': 'NotComparable'}).holderNameComparison,
+          'NotComparable');
+    });
+
+    test('sin el campo nuevo se deduce de holderNameMismatch', () {
+      expect(CertificateEvidence.fromJson(certificate).holderNameComparison, 'Mismatch');
+      expect(CertificateEvidence.fromJson({...certificate, 'holderNameMismatch': false}).holderNameComparison,
+          'NotComparable');
+    });
+
+    test('lista los datos que el OCR no pudo leer', () {
+      expect(CertificateEvidence.fromJson(certificate).unreadFields, isEmpty);
+      final unread = CertificateEvidence.fromJson({
+        ...certificate,
+        'holderName': null,
+        'certificateNumber': '',
+        'verificationCode': null,
+        'issueDate': null,
+      });
+      expect(unread.holderUnread, isTrue);
+      expect(unread.unreadFields, ['titular', 'fecha de emisión', 'número de certificado', 'código de verificación']);
+    });
+
+    test('lee los certificados ya registrados que coinciden, sin datos de su dueño', () {
+      final evidence = DisputeEvidence.fromJson({
+        'dispute': dispute,
+        'certificate': certificate,
+        'matches': [
+          {
+            'certificateId': 31,
+            'matchedBy': ['DuplicateFile', 'DuplicateVerificationCode'],
+            'holderName': 'Víctor Alberca',
+            'institutionName': 'Instituto de Tecnología Andina',
+            'courseName': 'UX/UI Design',
+            'issueDate': '2026-10-20',
+            'certificateNumber': null,
+            'verificationCode': 'ITA-UXD-2026-0421',
+            'status': 'Unverified',
+            'createdAt': '2026-11-26T07:32:00Z',
+            'fileUrl': 'https://files.test/original.pdf',
+          },
+          {'certificateId': 32, 'matchedBy': ['DuplicateCertificateNumber'], 'status': 'Verified', 'fileUrl': null},
+        ],
+      });
+      final first = evidence.matches.first;
+      expect(evidence.matches.length, 2);
+      expect(first.matchedByLabels, ['Mismo archivo', 'Mismo código de verificación']);
+      expect(first.statusLabel, 'Sin verificar');
+      expect(first.hasFile, isTrue);
+      expect(evidence.matches.last.statusLabel, 'Verificado');
+      expect(evidence.matches.last.hasFile, isFalse);
+    });
+
+    test('un backend sin matches se lee como lista vacía', () {
+      expect(DisputeEvidence.fromJson({'dispute': dispute, 'certificate': certificate}).matches, isEmpty);
+    });
   });
 
   group('Formatos', () {
@@ -240,6 +299,11 @@ void main() {
     });
 
     test('día ISO para las métricas', () => expect(isoDay(DateTime(2026, 3, 5)), '2026-03-05'));
+
+    test('día sin hora para las fechas de emisión', () {
+      expect(shortDay(DateTime(2026, 3, 5)), '05/03/2026');
+      expect(shortDay(null), '—');
+    });
   });
 
   test('ApiException toma el detail del ProblemDetail', () {

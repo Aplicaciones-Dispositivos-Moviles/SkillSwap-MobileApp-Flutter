@@ -4,7 +4,7 @@ import 'dispute.dart';
 // CertificateEvidenceResource: el certificado en revisión, como lo ve el Verificador (sin su dueño).
 class CertificateEvidence {
   final int id;
-  final String holderName; // titular que leyó el OCR
+  final String holderName; // titular que leyó el OCR; vacío si no lo leyó
   final String institutionName;
   final String courseName;
   final DateTime? issueDate;
@@ -14,6 +14,7 @@ class CertificateEvidence {
   final String status; // Suspicious mientras espera; luego Verified o Rejected
   final String riskLevel; // LowRisk | Review | HighRisk
   final bool holderNameMismatch; // el titular no es el nombre registrado del dueño
+  final String holderNameComparison; // Match | Mismatch | NotComparable
   final DateTime? createdAt;
   final String? fileUrl; // enlace temporal al archivo; vence a los 15 minutos
 
@@ -29,25 +30,35 @@ class CertificateEvidence {
     required this.status,
     required this.riskLevel,
     required this.holderNameMismatch,
+    required this.holderNameComparison,
     required this.createdAt,
     required this.fileUrl,
   });
 
-  factory CertificateEvidence.fromJson(Map<String, dynamic> json) => CertificateEvidence(
-        id: (json['id'] as num).toInt(),
-        holderName: (json['holderName'] ?? '') as String,
-        institutionName: (json['institutionName'] ?? '') as String,
-        courseName: (json['courseName'] ?? '') as String,
-        issueDate: parseDate(json['issueDate']),
-        certificateNumber: (json['certificateNumber'] ?? '') as String,
-        verificationCode: (json['verificationCode'] ?? '') as String,
-        verificationUrl: (json['verificationUrl'] ?? '') as String,
-        status: (json['status'] ?? 'Suspicious') as String,
-        riskLevel: (json['riskLevel'] ?? 'Review') as String,
-        holderNameMismatch: (json['holderNameMismatch'] ?? false) as bool,
-        createdAt: parseDate(json['createdAt']),
-        fileUrl: json['fileUrl'] as String?,
-      );
+  static const holderMatch = 'Match';
+  static const holderMismatch = 'Mismatch';
+  static const holderNotComparable = 'NotComparable';
+
+  factory CertificateEvidence.fromJson(Map<String, dynamic> json) {
+    final mismatch = (json['holderNameMismatch'] ?? false) as bool;
+    return CertificateEvidence(
+      id: (json['id'] as num).toInt(),
+      holderName: (json['holderName'] ?? '') as String,
+      institutionName: (json['institutionName'] ?? '') as String,
+      courseName: (json['courseName'] ?? '') as String,
+      issueDate: parseDate(json['issueDate']),
+      certificateNumber: (json['certificateNumber'] ?? '') as String,
+      verificationCode: (json['verificationCode'] ?? '') as String,
+      verificationUrl: (json['verificationUrl'] ?? '') as String,
+      status: (json['status'] ?? 'Suspicious') as String,
+      riskLevel: (json['riskLevel'] ?? 'Review') as String,
+      holderNameMismatch: mismatch,
+      // Un backend sin el campo nuevo no dice si se pudo comparar: sin alerta se trata como no comparable
+      holderNameComparison: (json['holderNameComparison'] as String?) ?? (mismatch ? holderMismatch : holderNotComparable),
+      createdAt: parseDate(json['createdAt']),
+      fileUrl: json['fileUrl'] as String?,
+    );
+  }
 
   String get riskLabel => switch (riskLevel) {
         'LowRisk' => 'Riesgo bajo',
@@ -56,25 +67,97 @@ class CertificateEvidence {
       };
 
   // dd/MM/yyyy; la fecha de emisión no trae hora
-  String get issueDateLabel {
-    final d = issueDate;
-    if (d == null) return '—';
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '${two(d.day)}/${two(d.month)}/${d.year}';
-  }
+  String get issueDateLabel => shortDay(issueDate);
+
+  // Datos que el OCR no pudo leer, para decírselo al revisor en lugar de mostrar un guion
+  List<String> get unreadFields => [
+        if (holderName.trim().isEmpty) 'titular',
+        if (institutionName.trim().isEmpty) 'institución',
+        if (courseName.trim().isEmpty) 'curso',
+        if (issueDate == null) 'fecha de emisión',
+        if (certificateNumber.trim().isEmpty) 'número de certificado',
+        if (verificationCode.trim().isEmpty) 'código de verificación',
+      ];
+
+  bool get holderUnread => holderName.trim().isEmpty;
 }
 
-// DisputeEvidenceResource: la disputa con el certificado que hay que decidir.
+// CertificateMatchResource: un certificado que otra cuenta ya registró y que coincide con el que se revisa.
+// Revisión ciega: no trae nada de la cuenta que lo registró.
+class CertificateMatch {
+  final int certificateId;
+  final List<String> matchedBy; // DuplicateFile | DuplicateCertificateNumber | DuplicateVerificationCode
+  final String? holderName;
+  final String? institutionName;
+  final String? courseName;
+  final DateTime? issueDate;
+  final String? certificateNumber;
+  final String? verificationCode;
+  final String status; // Unverified | Suspicious | Verified | Rejected
+  final DateTime? createdAt;
+  final String? fileUrl; // enlace temporal (15 minutos); null si no se pudo firmar
+
+  const CertificateMatch({
+    required this.certificateId,
+    required this.matchedBy,
+    required this.holderName,
+    required this.institutionName,
+    required this.courseName,
+    required this.issueDate,
+    required this.certificateNumber,
+    required this.verificationCode,
+    required this.status,
+    required this.createdAt,
+    required this.fileUrl,
+  });
+
+  factory CertificateMatch.fromJson(Map<String, dynamic> json) => CertificateMatch(
+        certificateId: (json['certificateId'] as num).toInt(),
+        matchedBy: [for (final m in (json['matchedBy'] as List? ?? const [])) m as String],
+        holderName: json['holderName'] as String?,
+        institutionName: json['institutionName'] as String?,
+        courseName: json['courseName'] as String?,
+        issueDate: parseDate(json['issueDate']),
+        certificateNumber: json['certificateNumber'] as String?,
+        verificationCode: json['verificationCode'] as String?,
+        status: (json['status'] ?? 'Unverified') as String,
+        createdAt: parseDate(json['createdAt']),
+        fileUrl: json['fileUrl'] as String?,
+      );
+
+  static const matchLabels = {
+    'DuplicateFile': 'Mismo archivo',
+    'DuplicateCertificateNumber': 'Mismo número de certificado',
+    'DuplicateVerificationCode': 'Mismo código de verificación',
+  };
+
+  List<String> get matchedByLabels => [for (final m in matchedBy) matchLabels[m] ?? m];
+
+  String get statusLabel => switch (status) {
+        'Verified' => 'Verificado',
+        'Rejected' => 'Rechazado',
+        'Suspicious' => 'Sospechoso',
+        _ => 'Sin verificar',
+      };
+
+  bool get hasFile => (fileUrl ?? '').isNotEmpty;
+}
+
+// DisputeEvidenceResource: la disputa con el certificado que hay que decidir y los que coinciden con él.
 class DisputeEvidence {
   final Dispute dispute;
   final CertificateEvidence? certificate; // null si el certificado ya no existe
+  final List<CertificateMatch> matches; // de otras cuentas, del más antiguo al más reciente (máximo 5)
 
-  const DisputeEvidence({required this.dispute, required this.certificate});
+  const DisputeEvidence({required this.dispute, required this.certificate, this.matches = const []});
 
   factory DisputeEvidence.fromJson(Map<String, dynamic> json) => DisputeEvidence(
         dispute: Dispute.fromJson(json['dispute'] as Map<String, dynamic>),
         certificate: json['certificate'] == null
             ? null
             : CertificateEvidence.fromJson(json['certificate'] as Map<String, dynamic>),
+        matches: [
+          for (final m in (json['matches'] as List? ?? const [])) CertificateMatch.fromJson(m as Map<String, dynamic>),
+        ],
       );
 }
