@@ -59,6 +59,21 @@ void main() {
     expect(evidence.certificate, isNull);
   });
 
+  test('la evidencia trae los certificados ya registrados y la comparación del titular', () async {
+    final adapter = DisputesAdapter(body: {
+      'dispute': {'id': 12, 'sourceType': 'CertificateReview', 'sourceReferenceId': 77, 'reason': 'DuplicateFile'},
+      'certificate': {'id': 77, 'status': 'Suspicious', 'holderNameComparison': 'NotComparable'},
+      'matches': [
+        {'certificateId': 31, 'matchedBy': ['DuplicateFile'], 'status': 'Unverified', 'fileUrl': 'https://files.test/o.pdf'},
+      ],
+    });
+    final evidence = await repositoryWith(adapter).getEvidence(12);
+    expect(evidence.certificate!.holderNameComparison, 'NotComparable');
+    expect(evidence.certificate!.unreadFields, contains('titular'));
+    expect(evidence.matches.single.certificateId, 31);
+    expect(evidence.matches.single.matchedByLabels, ['Mismo archivo']);
+  });
+
   test('resuelve la disputa con PATCH, el resultado y las observaciones', () async {
     final adapter = DisputesAdapter(body: {
       'id': 12, 'sourceType': 'CertificateReview', 'sourceReferenceId': 77, 'reason': 'DuplicateFile',
