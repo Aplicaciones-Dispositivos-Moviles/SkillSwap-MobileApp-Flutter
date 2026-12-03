@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/domain/utils/formatters.dart';
+import '../../../shared/presentation/components/loading_view.dart';
 import '../../../shared/presentation/components/message_view.dart';
 import '../../../shared/presentation/design/app_colors.dart';
 import '../../application/bloc/review_deadline_bloc.dart';
@@ -35,8 +37,9 @@ class _ReviewDeadlineViewState extends State<ReviewDeadlineView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Plazo de actividad')),
+      appBar: AppBar(title: Text(l10n.reviewDeadlineTitle)),
       body: BlocConsumer<ReviewDeadlineBloc, ReviewDeadlineState>(
         listenWhen: (previous, current) {
           if (current is! ReviewDeadlineLoaded) return false;
@@ -57,12 +60,12 @@ class _ReviewDeadlineViewState extends State<ReviewDeadlineView> {
         builder: (context, state) {
           void reload() => context.read<ReviewDeadlineBloc>().add(const ReviewDeadlinesRequested());
           return switch (state) {
-            ReviewDeadlineLoading() => const Center(child: CircularProgressIndicator()),
+            ReviewDeadlineLoading() => const LoadingView(),
             ReviewDeadlineError(:final message) => MessageView(
                 icon: Icons.cloud_off_outlined,
-                title: 'No se pudo cargar el plazo',
+                title: l10n.deadlineShortLoadError,
                 message: message,
-                actionLabel: 'Reintentar',
+                actionLabel: l10n.retry,
                 onAction: reload,
               ),
             final ReviewDeadlineLoaded loaded => _form(context, loaded),
@@ -74,26 +77,26 @@ class _ReviewDeadlineViewState extends State<ReviewDeadlineView> {
 
   Widget _form(BuildContext context, ReviewDeadlineLoaded state) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
       children: [
         Text(
-          'Define en cuánto tiempo se resuelven los casos de cada plan. Aplica a los casos que se abran desde ahora; '
-          'si un caso vence, pasa a otro Verificador.',
+          l10n.deadlineIntro,
           style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
         ),
         const SizedBox(height: 20),
         _PlanField(
-          label: 'Plan mensual · horas',
-          helper: 'De 1 a ${ReviewDeadlinePolicy.premiumMaxHours} horas',
+          label: l10n.premiumHoursLabel,
+          helper: l10n.premiumHoursHelper(ReviewDeadlinePolicy.premiumMaxHours),
           controller: _hours,
           policy: state.premium,
           enabled: !state.saving,
         ),
         const SizedBox(height: 20),
         _PlanField(
-          label: 'Plan gratuito · días hábiles',
-          helper: 'De 1 a ${ReviewDeadlinePolicy.freeMaxBusinessDays} días hábiles (lunes a viernes)',
+          label: l10n.freeDaysLabel,
+          helper: l10n.freeDaysHelper(ReviewDeadlinePolicy.freeMaxBusinessDays),
           controller: _days,
           policy: state.free,
           enabled: !state.saving,
@@ -106,8 +109,12 @@ class _ReviewDeadlineViewState extends State<ReviewDeadlineView> {
                     ReviewDeadlinesSaved(premiumHours: _hours.text, freeBusinessDays: _days.text),
                   ),
           child: state.saving
-              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Guardar plazo'),
+              ? SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2, semanticsLabel: l10n.sending),
+                )
+              : Text(l10n.saveDeadline),
         ),
       ],
     );
@@ -132,12 +139,13 @@ class _PlanField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final current = policy;
     final status = current == null
         ? null
         : current.definedBySenior
-            ? 'Plazo vigente: ${current.amountLabel} · definido por un Verificador senior el ${shortDate(current.updatedAt)}'
-            : 'Plazo vigente: ${current.amountLabel} · el que trae el plan por defecto';
+            ? l10n.currentDeadlineBySenior(current.amountLabel, shortDate(current.updatedAt))
+            : l10n.currentDeadlineDefault(current.amountLabel);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

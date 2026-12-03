@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../iam/application/bloc/session_bloc.dart';
+import '../../../l10n/l10n.dart';
 import '../../../recognition/application/bloc/wallet_bloc.dart';
 import '../../../service_locator.dart';
 import '../../../shared/domain/utils/formatters.dart';
+import '../../../shared/presentation/components/loading_view.dart';
 import '../../../shared/presentation/components/message_view.dart';
 import '../../../shared/presentation/components/status_chip.dart';
 import '../../../shared/presentation/design/app_colors.dart';
@@ -49,6 +51,7 @@ class CasesView extends StatelessWidget {
     final session = context.watch<SessionBloc>().state;
     final username = session is Authenticated ? session.user.greetingName : '';
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
 
     return Scaffold(
       appBar: AppBar(
@@ -56,21 +59,24 @@ class CasesView extends StatelessWidget {
         title: BlocBuilder<CasesBloc, CasesState>(
           builder: (context, state) {
             final rank = state is CasesLoaded ? state.reliability?.rankLabel : null;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Hola, $username', style: text.titleLarge),
-                Text(
-                  rank == null ? 'Verificador' : 'Verificador · Rango $rank',
-                  style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
-                ),
-              ],
+            return Semantics(
+              header: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.greeting(username), style: text.titleLarge),
+                  Text(
+                    rank == null ? l10n.verifierRole : l10n.verifierWithRank(rank),
+                    style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
             );
           },
         ),
         actions: [
           IconButton(
-            tooltip: 'Cerrar sesión',
+            tooltip: l10n.signOut,
             icon: const Icon(Icons.logout),
             onPressed: () => context.read<SessionBloc>().add(const SignOutRequested()),
           ),
@@ -81,20 +87,19 @@ class CasesView extends StatelessWidget {
         builder: (context, state) {
           void reload() => context.read<CasesBloc>().add(const CasesRequested());
           return switch (state) {
-            CasesInitial() || CasesLoading() => const Center(child: CircularProgressIndicator()),
+            CasesInitial() || CasesLoading() => const LoadingView(),
             NotAVerifier() => MessageView(
                 icon: Icons.verified_user_outlined,
-                title: 'Aún no eres Verificador',
-                message: 'Completa un nodo de tu ruta en la app del Estudiante y habilítate como Verificador '
-                    'de esa habilidad para recibir casos.',
-                actionLabel: 'Volver a revisar',
+                title: l10n.notVerifierTitle,
+                message: l10n.notVerifierMessage,
+                actionLabel: l10n.checkAgain,
                 onAction: reload,
               ),
             CasesError(:final message) => MessageView(
                 icon: Icons.cloud_off_outlined,
-                title: 'No se pudieron cargar tus casos',
+                title: l10n.casesLoadError,
                 message: message,
-                actionLabel: 'Reintentar',
+                actionLabel: l10n.retry,
                 onAction: reload,
               ),
             final CasesLoaded loaded => RefreshIndicator(
@@ -108,20 +113,22 @@ class CasesView extends StatelessWidget {
                     const SizedBox(height: 24),
                     Row(
                       children: [
-                        Expanded(child: Text('Casos asignados', style: text.titleMedium)),
+                        Expanded(
+                          child: Semantics(header: true, child: Text(l10n.assignedCases, style: text.titleMedium)),
+                        ),
                         Text(
-                          '${loaded.pending.length} pendientes',
+                          l10n.pendingCount(loaded.pending.length),
                           style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
                     if (loaded.cases.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
                         child: Text(
-                          'No tienes casos asignados por ahora. Te avisaremos cuando llegue uno.',
-                          style: TextStyle(color: AppColors.textSecondary),
+                          l10n.noAssignedCases,
+                          style: const TextStyle(color: AppColors.textSecondary),
                         ),
                       ),
                     for (final c in loaded.cases) _CaseCard(item: c, onTap: () => _open(context, c)),
@@ -145,40 +152,48 @@ class _AvailabilityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final profile = state.profile;
     final (label, color, container, icon) = profile.suspended
-        ? ('Suspendido', AppColors.error, AppColors.errorContainer, Icons.block)
+        ? (l10n.availabilitySuspended, AppColors.error, AppColors.errorContainer, Icons.block)
         : profile.available
-            ? ('Disponible para casos', AppColors.success, AppColors.successContainer, Icons.check_circle)
-            : ('En pausa', AppColors.warning, AppColors.warningContainer, Icons.pause_circle);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: container, borderRadius: BorderRadius.circular(12)),
-                child: Icon(icon, color: color),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: text.titleSmall),
-                    Text(
-                      profile.skillTags.map(skillLabel).join(' · '),
-                      style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
+            ? (l10n.availabilityAvailable, AppColors.success, AppColors.successContainer, Icons.check_circle)
+            : (l10n.availabilityPaused, AppColors.warning, AppColors.warningContainer, Icons.pause_circle);
+    // La tarjeta se anuncia como un solo botón: estado, habilidades y "open your availability"
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        onTapHint: l10n.openAvailabilityHint,
+        child: Card(
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(color: container, borderRadius: BorderRadius.circular(12)),
+                    child: Icon(icon, color: color),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label, style: text.titleSmall),
+                        Text(
+                          profile.skillTags.map(skillLabel).join(' · '),
+                          style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+                ],
               ),
-              const Icon(Icons.chevron_right, color: AppColors.textSecondary),
-            ],
+            ),
           ),
         ),
       ),
@@ -193,6 +208,7 @@ class _SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Row(
       children: [
         Expanded(child: _Stat(icon: Icons.toll, color: AppColors.warning, value: '${state.balance ?? 0}', label: 'SkillCredits')),
@@ -202,7 +218,7 @@ class _SummaryRow extends StatelessWidget {
             icon: Icons.star_rounded,
             color: AppColors.warning,
             value: state.reliability == null ? '—' : '${state.reliability!.score}',
-            label: 'Confiabilidad',
+            label: l10n.reliability,
           ),
         ),
         const SizedBox(width: 12),
@@ -211,7 +227,7 @@ class _SummaryRow extends StatelessWidget {
             icon: Icons.check_circle,
             color: AppColors.success,
             value: '${state.profile.reviewCount}',
-            label: 'Resueltos',
+            label: l10n.resolvedCases,
           ),
         ),
       ],
@@ -230,18 +246,23 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: color, size: 20),
-            const SizedBox(height: 6),
-            Text(value, style: text.titleLarge),
-            Text(label, style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
-          ],
+    // Se lee "SkillCredits: 120" en vez de dos textos sueltos
+    return Semantics(
+      label: '$label: $value',
+      excludeSemantics: true,
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, color: color, size: 20),
+              const SizedBox(height: 6),
+              Text(value, style: text.titleLarge),
+              Text(label, style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
+            ],
+          ),
         ),
       ),
     );
@@ -257,53 +278,61 @@ class _CaseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final due = item.isResolved ? null : dueLabel(item.reviewDueAt);
-    final overdue = due == 'Vencido';
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
+    final overdue = isOverdue(item.reviewDueAt);
+    final approved = item.decision == 'Approved';
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        onTapHint: l10n.openCaseHint,
+        child: Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (item.isResolved)
-                          StatusChip(
-                            item.decision == 'Approved' ? 'Aprobado' : 'Rechazado',
-                            icon: item.decision == 'Approved' ? Icons.check : Icons.close,
-                            color: item.decision == 'Approved' ? AppColors.success : AppColors.error,
-                            container: item.decision == 'Approved' ? AppColors.successContainer : AppColors.errorContainer,
-                          )
-                        else if (due != null)
-                          StatusChip(
-                            due,
-                            icon: Icons.schedule,
-                            color: overdue ? AppColors.error : AppColors.warning,
-                            container: overdue ? AppColors.errorContainer : AppColors.warningContainer,
-                          ),
-                        StatusChip(item.typeLabel, color: AppColors.textPrimary, container: AppColors.neutralSurface),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            if (item.isResolved)
+                              StatusChip(
+                                approved ? l10n.approved : l10n.rejected,
+                                icon: approved ? Icons.check : Icons.close,
+                                color: approved ? AppColors.success : AppColors.error,
+                                container: approved ? AppColors.successContainer : AppColors.errorContainer,
+                              )
+                            else if (due != null)
+                              StatusChip(
+                                due,
+                                icon: Icons.schedule,
+                                color: overdue ? AppColors.error : AppColors.warning,
+                                container: overdue ? AppColors.errorContainer : AppColors.warningContainer,
+                              ),
+                            StatusChip(item.typeLabel, color: AppColors.textPrimary, container: AppColors.neutralSurface),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(skillLabel(item.skillTag), style: text.titleMedium),
+                        Text(
+                          l10n.anonymousStudentCase(item.code),
+                          style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Text(skillLabel(item.skillTag), style: text.titleMedium),
-                    Text(
-                      '${item.code} · Estudiante anónimo',
-                      style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
-                    ),
-                  ],
-                ),
+                  ),
+                  const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+                ],
               ),
-              const Icon(Icons.chevron_right, color: AppColors.textSecondary),
-            ],
+            ),
           ),
         ),
       ),

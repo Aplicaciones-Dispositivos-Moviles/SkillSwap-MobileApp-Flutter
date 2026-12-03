@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/domain/utils/formatters.dart';
 import '../../../shared/presentation/components/justification_dialog.dart';
+import '../../../shared/presentation/components/loading_view.dart';
 import '../../../shared/presentation/components/message_view.dart';
 import '../../../shared/presentation/design/app_colors.dart';
 import '../../application/bloc/reevaluation_bloc.dart';
@@ -14,12 +16,13 @@ class ReevaluationView extends StatelessWidget {
 
   Future<void> _order(BuildContext context, ReevaluationCandidate candidate) async {
     final bloc = context.read<ReevaluationBloc>();
+    final l10n = context.l10n;
     final justification = await showDialog<String>(
       context: context,
       builder: (_) => JustificationDialog(
-        title: 'Reevaluar ${skillLabel(candidate.skillTag)}',
-        description: 'El Estudiante tendrá que demostrar la habilidad de nuevo. Cuéntanos por qué dudas del resultado.',
-        confirmLabel: 'Ordenar',
+        title: l10n.reevaluateSkill(skillLabel(candidate.skillTag)),
+        description: l10n.reevaluateDescription,
+        confirmLabel: l10n.orderAction,
         maxLength: ReevaluationCandidate.justificationMaxLength,
       ),
     );
@@ -29,8 +32,9 @@ class ReevaluationView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Reevaluar resultados')),
+      appBar: AppBar(title: Text(l10n.reevaluateResults)),
       body: BlocConsumer<ReevaluationBloc, ReevaluationState>(
         listenWhen: (previous, current) =>
             current is ReevaluationLoaded && (current.notice != null || current.error != null),
@@ -44,17 +48,17 @@ class ReevaluationView extends StatelessWidget {
         builder: (context, state) {
           void reload() => context.read<ReevaluationBloc>().add(const ReevaluationsRequested());
           return switch (state) {
-            ReevaluationLoading() => const Center(child: CircularProgressIndicator()),
-            ReevaluationForbidden() => const MessageView(
+            ReevaluationLoading() => const LoadingView(),
+            ReevaluationForbidden() => MessageView(
                 icon: Icons.lock_outline,
-                title: 'Solo para Verificadores senior',
-                message: 'La reevaluación de resultados la ordena un Verificador senior.',
+                title: l10n.seniorOnlyTitle,
+                message: l10n.reevaluationForbiddenMessage,
               ),
             ReevaluationError(:final message) => MessageView(
                 icon: Icons.cloud_off_outlined,
-                title: 'No se pudieron cargar los resultados',
+                title: l10n.resultsLoadError,
                 message: message,
-                actionLabel: 'Reintentar',
+                actionLabel: l10n.retry,
                 onAction: reload,
               ),
             final ReevaluationLoaded loaded => RefreshIndicator(
@@ -63,17 +67,16 @@ class ReevaluationView extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
                   children: [
                     Text(
-                      'Resultados aprobados de otros Estudiantes, del más reciente al más antiguo. '
-                      'Si dudas de uno, el Estudiante tendrá que demostrar la habilidad de nuevo.',
+                      l10n.reevaluationIntro,
                       style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
                     ),
                     const SizedBox(height: 16),
                     if (loaded.candidates.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
                         child: Text(
-                          'No hay resultados para reevaluar por ahora.',
-                          style: TextStyle(color: AppColors.textSecondary),
+                          l10n.noResultsToReevaluate,
+                          style: const TextStyle(color: AppColors.textSecondary),
                         ),
                       ),
                     for (final c in loaded.candidates)
@@ -109,11 +112,12 @@ class _CandidateTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final details = [
       candidate.kindLabel,
       if (candidate.resolvedAt != null) shortDate(candidate.resolvedAt),
       if (candidate.approvedByName != null && candidate.approvedByName!.isNotEmpty)
-        'Aprobó ${candidate.approvedByName}',
+        l10n.approvedBy(candidate.approvedByName!),
     ].join(' · ');
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -127,14 +131,23 @@ class _CandidateTile extends StatelessWidget {
             Text(details, style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
             const SizedBox(height: 12),
             if (busy)
-              const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(strokeWidth: 2))
+              SizedBox(
+                height: 24,
+                width: 24,
+                child: CircularProgressIndicator(strokeWidth: 2, semanticsLabel: l10n.sending),
+              )
             else
-              OutlinedButton(onPressed: locked ? null : onOrder, child: const Text('Ordenar reevaluación')),
+              // El botón nombra la habilidad para que no haya varios "Order reevaluation" iguales
+              OutlinedButton(
+                onPressed: locked ? null : onOrder,
+                child: Text(
+                  l10n.orderReevaluation,
+                  semanticsLabel: l10n.reevaluateSkill(skillLabel(candidate.skillTag)),
+                ),
+              ),
           ],
         ),
       ),
     );
   }
 }
-
-// Pide la justificación obligatoria de la reevaluación (máximo 2000 caracteres).
