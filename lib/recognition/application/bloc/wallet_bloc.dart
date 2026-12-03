@@ -1,5 +1,6 @@
 import 'package:bloc/bloc.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/infrastructure/network/api_exception.dart';
 import '../../domain/models/wallet.dart';
 import '../../domain/repositories/recognition_repository.dart';
@@ -23,7 +24,7 @@ class WalletBloc extends Bloc<WalletEvent, WalletState> {
       final transactions = await recognitionRepository.getTransactions(userId);
       emit(WalletLoaded(balance: wallet?.balance ?? 0, transactions: transactions));
     } catch (e) {
-      emit(WalletError(ApiException.from(e, 'No se pudo cargar tu billetera').message));
+      emit(WalletError(ApiException.from(e, L10n.current.walletLoadError).message));
     }
   }
 }

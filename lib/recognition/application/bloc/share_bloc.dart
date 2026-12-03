@@ -1,6 +1,7 @@
 import 'package:bloc/bloc.dart';
 
 import '../../../assessment/domain/repositories/verification_case_repository.dart';
+import '../../../l10n/l10n.dart';
 import '../../../reputation/domain/repositories/reputation_repository.dart';
 import '../../../shared/infrastructure/network/api_exception.dart';
 import '../../domain/models/shareable_credential.dart';
@@ -62,7 +63,7 @@ class ShareBloc extends Bloc<ShareEvent, ShareState> {
       ));
       if (_cache[first] == null) add(ShareSkillSelected(first));
     } catch (e) {
-      emit(ShareError(ApiException.from(e, 'No se pudo preparar tu credencial').message));
+      emit(ShareError(ApiException.from(e, L10n.current.credentialPrepareError).message));
     }
   }
 
@@ -85,7 +86,7 @@ class ShareBloc extends Bloc<ShareEvent, ShareState> {
     } catch (e) {
       final latest = state;
       if (latest is ShareReady) {
-        emit(latest.copyWith(generating: false, error: ApiException.from(e, 'No se pudo generar el enlace').message));
+        emit(latest.copyWith(generating: false, error: ApiException.from(e, L10n.current.linkGenerateError).message));
       }
     }
   }

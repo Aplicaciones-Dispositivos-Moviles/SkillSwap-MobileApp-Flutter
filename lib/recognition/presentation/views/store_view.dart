@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../l10n/l10n.dart';
+import '../../../shared/presentation/components/loading_view.dart';
 import '../../../shared/presentation/components/message_view.dart';
 import '../../../shared/presentation/design/app_colors.dart';
 import '../../application/bloc/store_bloc.dart';
@@ -14,26 +16,27 @@ class StoreView extends StatelessWidget {
 
   Future<void> _confirm(BuildContext context, RedeemableBenefit benefit, int balance) async {
     final bloc = context.read<StoreBloc>();
+    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Canjear ${benefit.title}'),
+        title: Text(l10n.redeemBenefit(benefit.title)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Se descontarán ${benefit.cost} SkillCredits de tu saldo; te quedarán ${balance - benefit.cost}.'),
+            Text(l10n.redeemCostNotice(benefit.cost, balance - benefit.cost)),
             if (benefit.confirmNote != null) ...[
               const SizedBox(height: 12),
               Text(benefit.confirmNote!, style: const TextStyle(color: AppColors.error)),
             ],
             const SizedBox(height: 12),
-            const Text('Para continuar vamos a confirmar tu identidad con el dispositivo.'),
+            Text(l10n.deviceConfirmNotice),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Canjear')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(l10n.redeemAction)),
         ],
       ),
     );
@@ -43,8 +46,9 @@ class StoreView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text('Tienda de beneficios', style: text.headlineSmall)),
+      appBar: AppBar(title: Text(l10n.benefitsStore, style: text.headlineSmall)),
       body: BlocConsumer<StoreBloc, StoreState>(
         listener: (context, state) {
           final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
@@ -62,12 +66,12 @@ class StoreView extends StatelessWidget {
           final wallet = context.watch<WalletBloc>().state;
           void reload() => context.read<WalletBloc>().add(const WalletRequested());
           return switch (wallet) {
-            WalletLoading() => const Center(child: CircularProgressIndicator()),
+            WalletLoading() => const LoadingView(),
             WalletError(:final message) => MessageView(
                 icon: Icons.cloud_off_outlined,
-                title: 'No se pudo cargar tu saldo',
+                title: l10n.balanceLoadError,
                 message: message,
-                actionLabel: 'Reintentar',
+                actionLabel: l10n.retry,
                 onAction: reload,
               ),
             WalletLoaded(:final balance, :final transactions) => RefreshIndicator(
@@ -104,16 +108,21 @@ class _BalanceHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(16)),
-      child: Row(
-        children: [
-          Expanded(child: Text('Tu saldo', style: text.titleSmall?.copyWith(color: Colors.white70))),
-          Text('$balance', style: text.headlineSmall?.copyWith(color: Colors.white)),
-          const SizedBox(width: 6),
-          Text('SkillCredits', style: text.bodyMedium?.copyWith(color: Colors.white)),
-        ],
+    final l10n = context.l10n;
+    return Semantics(
+      label: '${l10n.yourBalance}: $balance SkillCredits',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(16)),
+        child: Row(
+          children: [
+            Expanded(child: Text(l10n.yourBalance, style: text.titleSmall?.copyWith(color: Colors.white70))),
+            Text('$balance', style: text.headlineSmall?.copyWith(color: Colors.white)),
+            const SizedBox(width: 6),
+            Text('SkillCredits', style: text.bodyMedium?.copyWith(color: Colors.white)),
+          ],
+        ),
       ),
     );
   }
@@ -146,12 +155,13 @@ class _BenefitCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final missing = benefit.cost - balance;
     final label = alreadyRedeemed
-        ? 'Ya canjeada'
+        ? l10n.alreadyRedeemed
         : missing > 0
-            ? 'Te faltan $missing SkillCredits'
-            : 'Canjear';
+            ? l10n.missingCredits(missing)
+            : l10n.redeemAction;
     final enabled = !alreadyRedeemed && missing <= 0 && !locked;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -160,27 +170,41 @@ class _BenefitCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: AppColors.successContainer, borderRadius: BorderRadius.circular(12)),
-                  child: Icon(_icon, color: AppColors.success),
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: Text(benefit.title, style: text.titleSmall)),
-                Text('${benefit.cost}', style: text.titleMedium),
-                const SizedBox(width: 4),
-                Text('SkillCredits', style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
-              ],
+            // Nombre y costo del beneficio en una sola lectura: "Badge, 200 SkillCredits"
+            MergeSemantics(
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(color: AppColors.successContainer, borderRadius: BorderRadius.circular(12)),
+                    child: Icon(_icon, color: AppColors.success),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(benefit.title, style: text.titleSmall)),
+                  Text('${benefit.cost}', style: text.titleMedium),
+                  const SizedBox(width: 4),
+                  Text('SkillCredits', style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
+                ],
+              ),
             ),
             const SizedBox(height: 8),
             Text(benefit.description, style: text.bodyMedium?.copyWith(color: AppColors.textSecondary)),
             const SizedBox(height: 12),
             if (busy)
-              const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(strokeWidth: 2))
+              SizedBox(
+                height: 24,
+                width: 24,
+                child: CircularProgressIndicator(strokeWidth: 2, semanticsLabel: l10n.sending),
+              )
             else
-              FilledButton(onPressed: enabled ? onRedeem : null, child: Text(label)),
+              // El botón nombra el beneficio: "Redeem Badge" en lugar de varios "Redeem" iguales
+              FilledButton(
+                onPressed: enabled ? onRedeem : null,
+                child: Text(
+                  label,
+                  semanticsLabel: enabled ? l10n.redeemBenefit(benefit.title) : label,
+                ),
+              ),
           ],
         ),
       ),

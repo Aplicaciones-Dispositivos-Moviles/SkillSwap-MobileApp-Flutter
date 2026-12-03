@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/infrastructure/network/api_exception.dart';
 import '../../domain/models/shareable_credential.dart';
 import '../../domain/models/wallet.dart';
@@ -17,7 +18,7 @@ class RecognitionRepositoryImpl implements RecognitionRepository {
       return Wallet.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) return null;
-      throw ApiException.from(e, 'No se pudo cargar tu billetera');
+      throw ApiException.from(e, L10n.current.walletLoadError);
     }
   }
 
@@ -28,7 +29,7 @@ class RecognitionRepositoryImpl implements RecognitionRepository {
       return [for (final t in (response.data as List)) CreditTransaction.fromJson(t as Map<String, dynamic>)];
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) return const [];
-      throw ApiException.from(e, 'No se pudieron cargar tus movimientos');
+      throw ApiException.from(e, L10n.current.transactionsLoadError);
     }
   }
 
@@ -38,7 +39,7 @@ class RecognitionRepositoryImpl implements RecognitionRepository {
       final response = await dio.get('/api/v1/shareable-credentials');
       return [for (final c in (response.data as List)) ShareableCredential.fromJson(c as Map<String, dynamic>)];
     } catch (e) {
-      throw ApiException.from(e, 'No se pudieron cargar tus credenciales');
+      throw ApiException.from(e, L10n.current.credentialsLoadError);
     }
   }
 
@@ -49,9 +50,9 @@ class RecognitionRepositoryImpl implements RecognitionRepository {
       return ShareableCredential.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       if (e.response?.statusCode == 409) {
-        throw const ApiException('Esa habilidad todavía no está verificada', status: 409);
+        throw ApiException(L10n.current.skillNotVerified, status: 409);
       }
-      throw ApiException.from(e, 'No se pudo generar el enlace público');
+      throw ApiException.from(e, L10n.current.publicLinkError);
     }
   }
 
@@ -65,7 +66,7 @@ class RecognitionRepositoryImpl implements RecognitionRepository {
       );
       return CreditTransaction.fromJson(response.data as Map<String, dynamic>);
     } catch (e) {
-      throw ApiException.from(e, 'No se pudo canjear el beneficio');
+      throw ApiException.from(e, L10n.current.redeemError);
     }
   }
 }
