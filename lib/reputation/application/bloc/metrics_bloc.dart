@@ -1,5 +1,6 @@
 import 'package:bloc/bloc.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/infrastructure/network/api_exception.dart';
 import '../../domain/models/platform_metrics.dart';
 import '../../domain/repositories/reputation_repository.dart';
@@ -36,7 +37,7 @@ class MetricsBloc extends Bloc<MetricsEvent, MetricsState> {
         verifiers: results[2] as List<VerifierMetric>,
       ));
     } catch (e) {
-      final error = ApiException.from(e, 'No se pudieron cargar las métricas');
+      final error = ApiException.from(e, L10n.current.metricsLoadError);
       emit(error.status == 403 ? MetricsForbidden(event.days) : MetricsError(event.days, error.message));
     }
   }

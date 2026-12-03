@@ -1,5 +1,6 @@
 import 'package:bloc/bloc.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../recognition/domain/repositories/recognition_repository.dart';
 import '../../../reputation/domain/models/verifier_reliability.dart';
 import '../../../reputation/domain/repositories/reputation_repository.dart';
@@ -48,7 +49,7 @@ class CasesBloc extends Bloc<CasesEvent, CasesState> {
       } catch (_) {}
       emit(CasesLoaded(profile: profile, cases: cases, reliability: reliability, balance: balance));
     } catch (e) {
-      emit(CasesError(ApiException.from(e, 'No se pudieron cargar tus casos').message));
+      emit(CasesError(ApiException.from(e, L10n.current.casesLoadError).message));
     }
   }
 
@@ -63,7 +64,7 @@ class CasesBloc extends Bloc<CasesEvent, CasesState> {
     } catch (e) {
       emit(_latest(current).copyWith(
         updatingAvailability: false,
-        availabilityError: ApiException.from(e, 'No se pudo actualizar tu disponibilidad').message,
+        availabilityError: ApiException.from(e, L10n.current.availabilityUpdateError).message,
       ));
     }
   }

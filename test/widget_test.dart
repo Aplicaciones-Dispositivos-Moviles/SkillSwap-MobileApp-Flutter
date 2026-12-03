@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skillswap_verifier/iam/domain/models/auth_user.dart';
+import 'package:skillswap_verifier/l10n/l10n.dart';
 import 'package:skillswap_verifier/shared/presentation/views/splash_view.dart';
 
 void main() {
@@ -23,10 +24,15 @@ void main() {
     expect(user.toJson(), json);
   });
 
-  testWidgets('la pantalla de carga dice que es la app del Verificador', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: SplashView()));
+  testWidgets('la pantalla de carga dice que es la app del Verificador, en inglés por defecto', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: L10n.supportedLocales,
+      home: SplashView(),
+    ));
 
-    expect(find.text('Verificador'), findsOneWidget);
+    expect(find.text('Verifier'), findsOneWidget);
+    expect(find.bySemanticsLabel('SkillSwap logo'), findsOneWidget);
     expect(find.byType(Image), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });

@@ -1,5 +1,6 @@
 import 'package:bloc/bloc.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/infrastructure/network/api_exception.dart';
 import '../../domain/models/dispute.dart';
 import '../../domain/repositories/moderation_repository.dart';
@@ -21,7 +22,7 @@ class DisputesBloc extends Bloc<DisputesEvent, DisputesState> {
       final disputes = await moderationRepository.getDisputes(resolved: event.resolved);
       emit(DisputesLoaded(disputes, resolved: event.resolved));
     } catch (e) {
-      final error = ApiException.from(e, 'No se pudieron cargar las disputas');
+      final error = ApiException.from(e, L10n.current.disputesLoadError);
       emit(error.status == 403 ? const DisputesForbidden() : DisputesError(error.message));
     }
   }

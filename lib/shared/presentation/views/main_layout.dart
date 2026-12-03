@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../assessment/application/bloc/cases_bloc.dart';
 import '../../../assessment/presentation/views/cases_view.dart';
+import '../../../l10n/l10n.dart';
 import '../../../recognition/application/bloc/wallet_bloc.dart';
 import '../../../recognition/presentation/views/skillcredits_view.dart';
 import '../../../reputation/application/bloc/metrics_bloc.dart';
@@ -23,6 +24,7 @@ class _MainLayoutState extends State<MainLayout> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return MultiBlocProvider(
       providers: [
         BlocProvider<CasesBloc>(create: (_) => getIt<CasesBloc>()..add(const CasesRequested())),
@@ -48,11 +50,13 @@ class _MainLayoutState extends State<MainLayout> {
                 NavigationDestination(
                   icon: Badge(
                     isLabelVisible: pending > 0,
-                    label: Text('$pending'),
+                    // El número del badge se anuncia completo en el tooltip ("3 pending cases")
+                    label: ExcludeSemantics(child: Text('$pending')),
                     child: const Icon(Icons.inbox_outlined),
                   ),
                   selectedIcon: const Icon(Icons.inbox),
-                  label: 'Casos',
+                  label: l10n.navCases,
+                  tooltip: pending > 0 ? l10n.pendingCasesTooltip(pending) : l10n.navCases,
                 ),
                 const NavigationDestination(
                   icon: Icon(Icons.toll_outlined),
@@ -60,10 +64,10 @@ class _MainLayoutState extends State<MainLayout> {
                   label: 'SkillCredits',
                 ),
                 if (senior)
-                  const NavigationDestination(
-                    icon: Icon(Icons.insights_outlined),
-                    selectedIcon: Icon(Icons.insights),
-                    label: 'Métricas',
+                  NavigationDestination(
+                    icon: const Icon(Icons.insights_outlined),
+                    selectedIcon: const Icon(Icons.insights),
+                    label: l10n.navMetrics,
                   ),
               ],
             ),

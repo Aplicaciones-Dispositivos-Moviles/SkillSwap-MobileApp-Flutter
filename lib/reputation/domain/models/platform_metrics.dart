@@ -1,5 +1,7 @@
 // Métricas agregadas de la plataforma (US40, solo Verificador senior).
 
+import '../../../l10n/l10n.dart';
+
 class SkillDemand {
   final String skillTag;
   final String skillName;
@@ -128,7 +130,7 @@ class VerifierMetric {
         averageResolutionHours: (json['averageResolutionHours'] as num?)?.toDouble(),
       );
 
-  String get displayName => (fullName == null || fullName!.isEmpty) ? 'Verificador #$verifierUserId' : fullName!;
+  String get displayName => (fullName == null || fullName!.isEmpty) ? L10n.current.verifierFallbackName(verifierUserId) : fullName!;
 
   // Solo se suspende a quien tiene confiabilidad menor a 60 (el backend responde 409 si no); máximo 2000 caracteres.
   static const suspensionThreshold = 60;

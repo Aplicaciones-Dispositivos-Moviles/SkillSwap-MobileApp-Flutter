@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skillswap_verifier/assessment/domain/models/review_deadline_policy.dart';
+import 'package:skillswap_verifier/l10n/l10n.dart';
 import 'package:skillswap_verifier/assessment/domain/models/rubric.dart';
 import 'package:skillswap_verifier/assessment/domain/models/verification_case.dart';
 import 'package:skillswap_verifier/moderation/domain/models/dispute.dart';
@@ -12,6 +13,9 @@ import 'package:skillswap_verifier/shared/domain/utils/formatters.dart';
 import 'package:skillswap_verifier/shared/infrastructure/network/api_exception.dart';
 
 void main() {
+  // Estas pruebas revisan los textos en español latinoamericano (es_419); las de inglés están en l10n_test.dart
+  setUpAll(() => L10n.use(L10n.latinAmericanSpanish));
+
   group('VerificationCase y CaseDetail', () {
     final caseJson = {
       'id': 2041,
@@ -63,7 +67,9 @@ void main() {
   });
 
   group('Rúbrica', () {
-    final criteria = rubricFor(miniProject: true);
+    // Los criterios se arman en el idioma vigente, así que se leen después de fijar es_419
+    late List<RubricCriterion> criteria;
+    setUp(() => criteria = rubricFor(miniProject: true));
 
     test('arma las notas con una línea por criterio y el comentario', () {
       final levels = {for (final c in criteria) c.name: RubricLevel.good};

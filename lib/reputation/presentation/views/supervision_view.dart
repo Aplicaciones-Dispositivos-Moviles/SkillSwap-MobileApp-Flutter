@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/presentation/components/justification_dialog.dart';
+import '../../../shared/presentation/components/loading_view.dart';
 import '../../../shared/presentation/components/message_view.dart';
 import '../../../shared/presentation/components/status_chip.dart';
 import '../../../shared/presentation/design/app_colors.dart';
@@ -15,12 +17,13 @@ class SupervisionView extends StatelessWidget {
 
   Future<void> _suspend(BuildContext context, VerifierMetric verifier) async {
     final bloc = context.read<SupervisionBloc>();
+    final l10n = context.l10n;
     final justification = await showDialog<String>(
       context: context,
       builder: (_) => JustificationDialog(
-        title: 'Suspender a ${verifier.displayName}',
-        description: 'Dejará de recibir casos nuevos hasta que lo reactives.',
-        confirmLabel: 'Suspender',
+        title: l10n.suspendVerifier(verifier.displayName),
+        description: l10n.suspendDescription,
+        confirmLabel: l10n.suspendAction,
         maxLength: VerifierMetric.justificationMaxLength,
         destructive: true,
       ),
@@ -30,14 +33,15 @@ class SupervisionView extends StatelessWidget {
 
   Future<void> _reinstate(BuildContext context, VerifierMetric verifier) async {
     final bloc = context.read<SupervisionBloc>();
+    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Reactivar a ${verifier.displayName}'),
-        content: const Text('Volverá a recibir casos nuevos.'),
+        title: Text(l10n.reinstateVerifier(verifier.displayName)),
+        content: Text(l10n.reinstateDescription),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Reactivar')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(l10n.reinstateAction)),
         ],
       ),
     );
@@ -47,8 +51,9 @@ class SupervisionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Supervisar Verificadores')),
+      appBar: AppBar(title: Text(l10n.superviseVerifiers)),
       body: BlocConsumer<SupervisionBloc, SupervisionState>(
         listenWhen: (previous, current) =>
             current is SupervisionLoaded && (current.notice != null || current.error != null),
@@ -62,17 +67,17 @@ class SupervisionView extends StatelessWidget {
         builder: (context, state) {
           void reload() => context.read<SupervisionBloc>().add(const SupervisionRequested());
           return switch (state) {
-            SupervisionLoading() => const Center(child: CircularProgressIndicator()),
-            SupervisionForbidden() => const MessageView(
+            SupervisionLoading() => const LoadingView(),
+            SupervisionForbidden() => MessageView(
                 icon: Icons.lock_outline,
-                title: 'Solo para Verificadores senior',
-                message: 'La supervisión de Verificadores la hace un Verificador senior.',
+                title: l10n.seniorOnlyTitle,
+                message: l10n.supervisionForbiddenMessage,
               ),
             SupervisionError(:final message) => MessageView(
                 icon: Icons.cloud_off_outlined,
-                title: 'No se pudo cargar a los Verificadores',
+                title: l10n.verifiersLoadError,
                 message: message,
-                actionLabel: 'Reintentar',
+                actionLabel: l10n.retry,
                 onAction: reload,
               ),
             final SupervisionLoaded loaded => RefreshIndicator(
@@ -81,17 +86,16 @@ class SupervisionView extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
                   children: [
                     Text(
-                      'Ordenados de menor a mayor confiabilidad. Solo se puede suspender a quien tiene menos de '
-                      '${VerifierMetric.suspensionThreshold}/100.',
+                      l10n.supervisionIntro(VerifierMetric.suspensionThreshold),
                       style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
                     ),
                     const SizedBox(height: 16),
                     if (loaded.verifiers.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
                         child: Text(
-                          'Todavía no hay otros Verificadores.',
-                          style: TextStyle(color: AppColors.textSecondary),
+                          l10n.noOtherVerifiers,
+                          style: const TextStyle(color: AppColors.textSecondary),
                         ),
                       ),
                     for (final v in loaded.verifiers)
@@ -130,12 +134,13 @@ class _VerifierTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final onTime = verifier.onTimePercent;
     final details = [
-      'Confiabilidad ${verifier.score}/100',
-      'Rango ${rankName(verifier.rank)}',
-      '${verifier.resolvedCasesCount} casos',
-      if (onTime != null) '$onTime% dentro del plazo',
+      l10n.reliabilityScore(verifier.score),
+      l10n.rankLabel(rankName(verifier.rank)),
+      l10n.casesCount(verifier.resolvedCasesCount),
+      if (onTime != null) l10n.onTimePercent(onTime),
     ].join(' · ');
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -148,8 +153,8 @@ class _VerifierTile extends StatelessWidget {
               children: [
                 Expanded(child: Text(verifier.displayName, style: text.titleSmall)),
                 if (verifier.suspended)
-                  const StatusChip(
-                    'Suspendido',
+                  StatusChip(
+                    l10n.availabilitySuspended,
                     color: AppColors.error,
                     container: AppColors.errorContainer,
                     icon: Icons.block,
@@ -160,18 +165,26 @@ class _VerifierTile extends StatelessWidget {
             Text(details, style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
             const SizedBox(height: 12),
             if (busy)
-              const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(strokeWidth: 2))
+              SizedBox(
+                height: 24,
+                width: 24,
+                child: CircularProgressIndicator(strokeWidth: 2, semanticsLabel: l10n.sending),
+              )
             else if (verifier.suspended)
-              OutlinedButton(onPressed: locked ? null : onReinstate, child: const Text('Reactivar'))
+              // Cada botón nombra al Verificador: "Reinstate Ana" / "Suspend Ana"
+              OutlinedButton(
+                onPressed: locked ? null : onReinstate,
+                child: Text(l10n.reinstateAction, semanticsLabel: l10n.reinstateVerifier(verifier.displayName)),
+              )
             else if (verifier.canBeSuspended)
               OutlinedButton(
                 onPressed: locked ? null : onSuspend,
                 style: OutlinedButton.styleFrom(foregroundColor: AppColors.error),
-                child: const Text('Suspender'),
+                child: Text(l10n.suspendAction, semanticsLabel: l10n.suspendVerifier(verifier.displayName)),
               )
             else
               Text(
-                'No se puede suspender: su confiabilidad es de ${VerifierMetric.suspensionThreshold} o más.',
+                l10n.cannotSuspend(VerifierMetric.suspensionThreshold),
                 style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
               ),
           ],
@@ -180,5 +193,3 @@ class _VerifierTile extends StatelessWidget {
     );
   }
 }
-
-// Pide la justificación obligatoria de la suspensión (máximo 2000 caracteres).

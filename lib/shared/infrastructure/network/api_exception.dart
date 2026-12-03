@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import '../../../l10n/l10n.dart';
+
 // Error de red o del backend con un mensaje listo para mostrar.
 class ApiException implements Exception {
   final int? status;
@@ -24,9 +26,9 @@ class ApiException implements Exception {
         case DioExceptionType.connectionTimeout:
         case DioExceptionType.sendTimeout:
         case DioExceptionType.receiveTimeout:
-          return const ApiException('El servidor tardó demasiado en responder');
+          return ApiException(L10n.current.serverTimeout);
         case DioExceptionType.connectionError:
-          return const ApiException('No se pudo conectar con el servidor');
+          return ApiException(L10n.current.serverUnreachable);
         default:
           final response = error.response;
           if (response != null) {

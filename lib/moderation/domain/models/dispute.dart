@@ -1,3 +1,4 @@
+import '../../../l10n/l10n.dart';
 import '../../../shared/domain/utils/formatters.dart';
 
 // DisputeResource: un certificado sospechoso que se le asignó al Verificador para decidirlo.
@@ -52,26 +53,28 @@ class Dispute {
 
   bool get isPending => status == 'Pending';
 
-  // Motivos que el backend detectó, con su texto en español; uno desconocido se muestra tal cual.
-  static const reasonLabels = {
-    'DuplicateFile': 'Este archivo es idéntico a uno ya registrado por otro Estudiante',
-    'DuplicateCertificateNumber': 'El número de certificado ya fue registrado por otro Estudiante',
-    'DuplicateVerificationCode': 'El código de verificación ya fue registrado por otro Estudiante',
-    'HolderNameMismatch': 'El titular del certificado no coincide con el nombre real de la cuenta',
-    'OcrInconsistencies': 'El OCR no pudo leer todos los datos del certificado',
-  };
+  // Motivos que el backend detectó, con su texto en el idioma de la app; uno desconocido se muestra tal cual.
+  static String? reasonLabel(String reason) => switch (reason) {
+        'DuplicateFile' => L10n.current.reasonDuplicateFile,
+        'DuplicateCertificateNumber' => L10n.current.reasonDuplicateCertificateNumber,
+        'DuplicateVerificationCode' => L10n.current.reasonDuplicateVerificationCode,
+        'HolderNameMismatch' => L10n.current.reasonHolderNameMismatch,
+        'OcrInconsistencies' => L10n.current.reasonOcrInconsistencies,
+        _ => null,
+      };
 
   List<String> get reasons => [
         for (final r in reason.split(','))
-          if (r.trim().isNotEmpty) reasonLabels[r.trim()] ?? r.trim(),
+          if (r.trim().isNotEmpty) reasonLabel(r.trim()) ?? r.trim(),
       ];
 
-  String get sourceLabel => sourceType == 'CertificateReview' ? 'Certificado sospechoso' : 'Disputa';
+  String get sourceLabel =>
+      sourceType == 'CertificateReview' ? L10n.current.sourceSuspiciousCertificate : L10n.current.sourceDispute;
 
   // Cómo quedó, una vez resuelta
   String? get outcomeLabel => switch (outcome) {
-        'Upheld' => 'Certificado verificado',
-        'Overturned' => 'Certificado rechazado',
+        'Upheld' => L10n.current.outcomeVerified,
+        'Overturned' => L10n.current.outcomeRejected,
         _ => null,
       };
 }

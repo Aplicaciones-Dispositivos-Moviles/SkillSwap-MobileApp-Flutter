@@ -1,5 +1,6 @@
 import 'package:bloc/bloc.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/infrastructure/network/api_exception.dart';
 import '../../domain/models/auth_user.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -25,7 +26,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
 
   Future<void> _onSignIn(SignInRequested event, Emitter<SessionState> emit) async {
     if (event.username.trim().isEmpty || event.password.isEmpty) {
-      emit(const Unauthenticated(message: 'Ingrese usuario y contraseña'));
+      emit(Unauthenticated(message: L10n.current.enterCredentials));
       return;
     }
     emit(const Authenticating());
@@ -33,7 +34,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
       final user = await authRepository.signIn(event.username.trim(), event.password);
       emit(Authenticated(user));
     } catch (e) {
-      emit(Unauthenticated(message: ApiException.from(e, 'No se pudo iniciar sesión').message));
+      emit(Unauthenticated(message: ApiException.from(e, L10n.current.signInError).message));
     }
   }
 
@@ -45,6 +46,6 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
   Future<void> _onExpired(SessionExpired event, Emitter<SessionState> emit) async {
     if (state is! Authenticated) return;
     await authRepository.signOut();
-    emit(const Unauthenticated(message: 'Tu sesión venció. Inicia sesión de nuevo'));
+    emit(Unauthenticated(message: L10n.current.sessionExpired));
   }
 }

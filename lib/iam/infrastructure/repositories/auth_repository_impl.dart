@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/domain/services/storage_service.dart';
 import '../../../shared/infrastructure/network/api_exception.dart';
 import '../../../shared/infrastructure/network/session_token.dart';
@@ -46,11 +47,11 @@ class AuthRepositoryImpl implements AuthRepository {
     } on DioException catch (e) {
       switch (e.response?.statusCode) {
         case 401:
-          throw const ApiException('Usuario o contraseña incorrectos', status: 401);
+          throw ApiException(L10n.current.wrongCredentials, status: 401);
         case 403:
-          throw const ApiException('Verifica tu correo institucional antes de ingresar', status: 403);
+          throw ApiException(L10n.current.verifyEmailFirst, status: 403);
       }
-      throw ApiException.from(e, 'No se pudo iniciar sesión');
+      throw ApiException.from(e, L10n.current.signInError);
     }
   }
 

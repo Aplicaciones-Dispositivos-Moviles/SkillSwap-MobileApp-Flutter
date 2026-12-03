@@ -7,6 +7,7 @@ import 'package:skillswap_verifier/assessment/domain/models/rubric.dart';
 import 'package:skillswap_verifier/assessment/domain/models/verifier_profile.dart';
 import 'package:skillswap_verifier/assessment/presentation/views/cases_view.dart';
 import 'package:skillswap_verifier/iam/application/bloc/session_bloc.dart';
+import 'package:skillswap_verifier/l10n/l10n.dart';
 import 'package:skillswap_verifier/recognition/application/bloc/wallet_bloc.dart';
 import 'package:skillswap_verifier/recognition/domain/models/wallet.dart';
 import 'package:skillswap_verifier/service_locator.dart';
@@ -55,7 +56,11 @@ void main() {
               ..add(const WalletRequested()),
           ),
         ],
-        child: const MaterialApp(home: CasesView()),
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: L10n.supportedLocales,
+          home: CasesView(),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -73,13 +78,13 @@ void main() {
       await tester.tap(excellentChips.at(i));
       await tester.pump();
     }
-    final approveButton = find.widgetWithText(FilledButton, 'Aprobar caso');
+    final approveButton = find.widgetWithText(FilledButton, 'Approve case');
     await tester.ensureVisible(approveButton);
     await tester.tap(approveButton);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Aprobar'));
+    await tester.tap(find.widgetWithText(TextButton, 'Approve'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Entendido'));
+    await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
 
     expect(caseRepository.sentDecision, 'Approved');

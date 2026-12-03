@@ -5,9 +5,11 @@ import '../../../assessment/application/bloc/reevaluation_bloc.dart';
 import '../../../assessment/application/bloc/review_deadline_bloc.dart';
 import '../../../assessment/presentation/views/reevaluation_view.dart';
 import '../../../assessment/presentation/views/review_deadline_view.dart';
+import '../../../l10n/l10n.dart';
 import '../../../moderation/application/bloc/disputes_bloc.dart';
 import '../../../moderation/presentation/views/disputes_view.dart';
 import '../../../service_locator.dart';
+import '../../../shared/presentation/components/loading_view.dart';
 import '../../../shared/presentation/components/message_view.dart';
 import '../../../shared/presentation/design/app_colors.dart';
 import '../../application/bloc/metrics_bloc.dart';
@@ -24,23 +26,24 @@ class MetricsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text('Métricas', style: text.headlineSmall)),
+      appBar: AppBar(title: Text(l10n.navMetrics, style: text.headlineSmall)),
       body: BlocBuilder<MetricsBloc, MetricsState>(
         builder: (context, state) {
           void reload() => context.read<MetricsBloc>().add(MetricsRequested(days: state.days));
           return switch (state) {
-            MetricsInitial() || MetricsLoading() => const Center(child: CircularProgressIndicator()),
-            MetricsForbidden() => const MessageView(
+            MetricsInitial() || MetricsLoading() => const LoadingView(),
+            MetricsForbidden() => MessageView(
                 icon: Icons.lock_outline,
-                title: 'Solo para Verificadores senior',
-                message: 'Las métricas de la plataforma las consulta un Verificador senior.',
+                title: l10n.seniorOnlyTitle,
+                message: l10n.metricsForbiddenMessage,
               ),
             MetricsError(:final message) => MessageView(
                 icon: Icons.cloud_off_outlined,
-                title: 'No se pudieron cargar las métricas',
+                title: l10n.metricsLoadError,
                 message: message,
-                actionLabel: 'Reintentar',
+                actionLabel: l10n.retry,
                 onAction: reload,
               ),
             final MetricsLoaded loaded => RefreshIndicator(
@@ -110,6 +113,7 @@ class _MetricsContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final skills = state.demand.topSkills.take(5).toList();
     final maxPaths = skills.isEmpty ? 1 : skills.map((s) => s.pathCount).reduce((a, b) => a > b ? a : b);
     final approval = state.difficulty.skills.take(5).toList();
@@ -120,16 +124,16 @@ class _MetricsContent extends StatelessWidget {
       children: [
         Align(alignment: Alignment.centerLeft, child: _PeriodSelector(days: state.days)),
         const SizedBox(height: 28),
-        _SectionTitle('Habilidades más demandadas', 'Rutas por habilidad'),
-        if (skills.isEmpty) const _Empty('Aún no hay rutas en este periodo.'),
+        _SectionTitle(l10n.mostDemandedSkills, l10n.pathsPerSkill),
+        if (skills.isEmpty) _Empty(l10n.noPathsInPeriod),
         for (final s in skills)
           _BarRow(label: s.skillName, value: s.pathCount / maxPaths, trailing: '${s.pathCount}'),
         const SizedBox(height: 28),
         _SectionTitle(
-          'Tasa de aprobación por habilidad',
-          'Intentos de quiz aprobados · la línea punteada marca la meta de ${(MetricsView.goal * 100).round()}%',
+          l10n.approvalRateBySkill,
+          l10n.approvalRateSubtitle((MetricsView.goal * 100).round()),
         ),
-        if (approval.isEmpty) const _Empty('Aún no hay suficientes intentos en este periodo.'),
+        if (approval.isEmpty) _Empty(l10n.notEnoughAttempts),
         for (final s in approval)
           _BarRow(
             label: s.skillName,
@@ -138,10 +142,10 @@ class _MetricsContent extends StatelessWidget {
             goal: MetricsView.goal,
           ),
         const SizedBox(height: 28),
-        Text('Verificadores con mejor desempeño', style: text.titleMedium),
+        Semantics(header: true, child: Text(l10n.topVerifiers, style: text.titleMedium)),
         const SizedBox(height: 12),
         if (best.isEmpty)
-          const _Empty('Todavía no hay Verificadores con casos resueltos.')
+          _Empty(l10n.noVerifiersWithCases)
         else
           Card(
             child: Column(
@@ -157,25 +161,25 @@ class _MetricsContent extends StatelessWidget {
         OutlinedButton.icon(
           onPressed: () => _openSupervision(context),
           icon: const Icon(Icons.admin_panel_settings_outlined),
-          label: const Text('Supervisar Verificadores'),
+          label: Text(l10n.superviseVerifiers),
         ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: () => _openReevaluation(context),
           icon: const Icon(Icons.fact_check_outlined),
-          label: const Text('Reevaluar resultados'),
+          label: Text(l10n.reevaluateResults),
         ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: () => _openReviewDeadline(context),
           icon: const Icon(Icons.timer_outlined),
-          label: const Text('Plazo de actividad'),
+          label: Text(l10n.reviewDeadlineTitle),
         ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: () => _openDisputes(context),
           icon: const Icon(Icons.gavel_outlined),
-          label: const Text('Disputas pendientes'),
+          label: Text(l10n.pendingDisputes),
         ),
       ],
     );
@@ -189,24 +193,27 @@ class _PeriodSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.neutralBorder),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<int>(
-          value: days,
-          icon: const Icon(Icons.expand_more),
-          items: const [
-            DropdownMenuItem(value: 7, child: _PeriodLabel('Últimos 7 días')),
-            DropdownMenuItem(value: 30, child: _PeriodLabel('Últimos 30 días')),
-            DropdownMenuItem(value: 90, child: _PeriodLabel('Últimos 90 días')),
-          ],
-          onChanged: (value) {
-            if (value != null) context.read<MetricsBloc>().add(MetricsRequested(days: value));
-          },
+    final l10n = context.l10n;
+    return Semantics(
+      label: l10n.periodSemantics,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          border: Border.all(color: AppColors.neutralBorder),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<int>(
+            value: days,
+            icon: const Icon(Icons.expand_more),
+            items: [
+              for (final value in const [7, 30, 90])
+                DropdownMenuItem(value: value, child: _PeriodLabel(l10n.lastDays(value))),
+            ],
+            onChanged: (value) {
+              if (value != null) context.read<MetricsBloc>().add(MetricsRequested(days: value));
+            },
+          ),
         ),
       ),
     );
@@ -245,7 +252,7 @@ class _SectionTitle extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: text.titleMedium),
+          Semantics(header: true, child: Text(title, style: text.titleMedium)),
           const SizedBox(height: 2),
           Text(subtitle, style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
         ],
@@ -266,41 +273,46 @@ class _BarRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Expanded(flex: 5, child: Text(label, style: text.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 4,
-            child: LayoutBuilder(
-              builder: (context, box) => SizedBox(
-                height: 14,
-                child: Stack(
-                  alignment: Alignment.centerLeft,
-                  children: [
-                    Container(
-                      height: 8,
-                      decoration: BoxDecoration(color: AppColors.neutralSurface, borderRadius: BorderRadius.circular(4)),
-                    ),
-                    Container(
-                      height: 8,
-                      width: box.maxWidth * value.clamp(0, 1),
-                      decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(4)),
-                    ),
-                    if (goal != null)
-                      Positioned(left: box.maxWidth * goal! - 1, top: 0, bottom: 0, child: const _DashedLine()),
-                  ],
+    // La barra es gráfica: el lector de pantalla lee "SQL: 72%"
+    return Semantics(
+      label: '$label: $trailing',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            Expanded(flex: 5, child: Text(label, style: text.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 4,
+              child: LayoutBuilder(
+                builder: (context, box) => SizedBox(
+                  height: 14,
+                  child: Stack(
+                    alignment: Alignment.centerLeft,
+                    children: [
+                      Container(
+                        height: 8,
+                        decoration: BoxDecoration(color: AppColors.neutralSurface, borderRadius: BorderRadius.circular(4)),
+                      ),
+                      Container(
+                        height: 8,
+                        width: box.maxWidth * value.clamp(0, 1),
+                        decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(4)),
+                      ),
+                      if (goal != null)
+                        Positioned(left: box.maxWidth * goal! - 1, top: 0, bottom: 0, child: const _DashedLine()),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          SizedBox(
-            width: 44,
-            child: Text(trailing, textAlign: TextAlign.right, style: text.titleSmall),
-          ),
-        ],
+            SizedBox(
+              width: 44,
+              child: Text(trailing, textAlign: TextAlign.right, style: text.titleSmall),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -329,27 +341,31 @@ class _VerifierRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final onTime = verifier.onTimePercent;
     final details = [
-      'Confiabilidad ${verifier.score}/100',
-      '${verifier.resolvedCasesCount} casos',
-      if (onTime != null) '$onTime% dentro del plazo',
+      l10n.reliabilityScore(verifier.score),
+      l10n.casesCount(verifier.resolvedCasesCount),
+      if (onTime != null) l10n.onTimePercent(onTime),
     ].join(' · ');
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: CircleAvatar(
-        radius: 16,
-        backgroundColor: position == 1 ? AppColors.warningContainer : AppColors.neutralSurface,
-        child: Text(
-          '$position',
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: position == 1 ? AppColors.warning : AppColors.textPrimary,
+    return MergeSemantics(
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        leading: CircleAvatar(
+          radius: 16,
+          backgroundColor: position == 1 ? AppColors.warningContainer : AppColors.neutralSurface,
+          child: Text(
+            '$position',
+            semanticsLabel: l10n.rankPosition(position),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: position == 1 ? AppColors.warning : AppColors.textPrimary,
+            ),
           ),
         ),
+        title: Text(verifier.displayName, style: text.titleSmall),
+        subtitle: Text(details, style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
       ),
-      title: Text(verifier.displayName, style: text.titleSmall),
-      subtitle: Text(details, style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
     );
   }
 }

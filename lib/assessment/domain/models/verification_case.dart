@@ -1,3 +1,4 @@
+import '../../../l10n/l10n.dart';
 import '../../../shared/domain/utils/formatters.dart';
 
 // VerificationCaseResource: un caso asignado al Verificador.
@@ -55,7 +56,9 @@ class VerificationCase {
   bool get isMiniProject => caseType == 'MiniProject';
   bool get isAppeal => appealCount > 0;
   String get code => 'SK-$id';
-  String get typeLabel => isMiniProject ? 'Miniproyecto' : (isAppeal ? 'Apelación' : 'Quiz no aprobado');
+  String get typeLabel => isMiniProject
+      ? L10n.current.caseTypeMiniProject
+      : (isAppeal ? L10n.current.caseTypeAppeal : L10n.current.caseTypeFailedQuiz);
 }
 
 // AssessmentAttemptResource dentro del detalle del caso (null si lo abrió un miniproyecto)

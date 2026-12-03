@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/domain/utils/formatters.dart';
+import '../../../shared/presentation/components/loading_view.dart';
 import '../../../shared/presentation/components/message_view.dart';
 import '../../../shared/presentation/design/app_colors.dart';
 import '../../application/bloc/cases_bloc.dart';
@@ -14,8 +16,9 @@ class AvailabilityView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Disponibilidad')),
+      appBar: AppBar(title: Text(l10n.availabilityTitle)),
       body: BlocConsumer<CasesBloc, CasesState>(
         // Solo avisa cuando termina un guardado que falló
         listenWhen: (previous, current) =>
@@ -35,18 +38,18 @@ class AvailabilityView extends StatelessWidget {
             return state is CasesError
                 ? MessageView(
                     icon: Icons.cloud_off_outlined,
-                    title: 'No se pudo cargar tu perfil',
+                    title: l10n.profileLoadError,
                     message: state.message,
                   )
-                : const Center(child: CircularProgressIndicator());
+                : const LoadingView();
           }
           final profile = state.profile;
           final busy = state.updatingAvailability;
           final subtitle = profile.suspended
-              ? 'Suspendido: no se te asignan casos nuevos'
+              ? l10n.availabilitySuspendedSubtitle
               : profile.available
-                  ? 'Estás en el proceso de asignación de casos'
-                  : 'En pausa: no se te asignan casos nuevos';
+                  ? l10n.availabilityActiveSubtitle
+                  : l10n.availabilityPausedSubtitle;
           return ListView(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
             children: [
@@ -63,7 +66,7 @@ class AvailabilityView extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Tu cuenta de Verificador está suspendida, por eso no puedes cambiar tu disponibilidad.',
+                          l10n.availabilitySuspendedNotice,
                           style: text.bodyMedium?.copyWith(color: AppColors.error),
                         ),
                       ),
@@ -78,32 +81,32 @@ class AvailabilityView extends StatelessWidget {
                   children: [
                     SwitchListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                      title: Text('Recibir casos nuevos', style: text.titleSmall),
+                      title: Text(l10n.receiveNewCases, style: text.titleSmall),
                       subtitle: Text(subtitle),
                       value: profile.available,
                       onChanged: profile.suspended || busy
                           ? null
                           : (value) => context.read<CasesBloc>().add(AvailabilityChanged(value)),
                     ),
-                    if (busy) const LinearProgressIndicator(),
+                    if (busy) LinearProgressIndicator(semanticsLabel: l10n.loading),
                   ],
                 ),
               ),
               const SizedBox(height: 16),
               Text(
-                'Al activarla, entras al proceso de asignación y recibes casos de las habilidades que tienes habilitadas.',
+                l10n.availabilityOnHelp,
                 style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 8),
               Text(
-                'Al pausarla, dejas de recibir casos nuevos. Los que ya tienes asignados se mantienen.',
+                l10n.availabilityOffHelp,
                 style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 24),
-              Text('Habilidades que revisas', style: text.titleMedium),
+              Semantics(header: true, child: Text(l10n.reviewedSkills, style: text.titleMedium)),
               const SizedBox(height: 8),
               if (profile.skillTags.isEmpty)
-                Text('Todavía no tienes habilidades habilitadas.', style: text.bodyMedium)
+                Text(l10n.noEnabledSkills, style: text.bodyMedium)
               else
                 Wrap(
                   spacing: 8,

@@ -1,5 +1,6 @@
 import 'package:bloc/bloc.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/domain/services/device_authenticator.dart';
 import '../../../shared/domain/utils/idempotency_key.dart';
 import '../../../shared/infrastructure/network/api_exception.dart';
@@ -36,17 +37,17 @@ class StoreBloc extends Bloc<StoreEvent, StoreState> {
     // El servidor no verifica la biometría, así que se confirma aquí antes de llamar al endpoint
     final DeviceAuthResult auth;
     try {
-      auth = await deviceAuthenticator.confirm('Confirma tu identidad para canjear ${benefit.title}');
+      auth = await deviceAuthenticator.confirm(L10n.current.confirmIdentityReason(benefit.title));
     } catch (_) {
-      emit(const StoreFailed('No se pudo confirmar tu identidad. Inténtalo de nuevo.'));
+      emit(StoreFailed(L10n.current.identityCheckFailed));
       return;
     }
     switch (auth) {
       case DeviceAuthResult.unavailable:
-        emit(const StoreFailed('Configura un bloqueo de pantalla (huella, PIN o patrón) en tu dispositivo para canjear.'));
+        emit(StoreFailed(L10n.current.screenLockRequired));
         return;
       case DeviceAuthResult.cancelled:
-        emit(const StoreFailed('No se confirmó tu identidad, así que no se hizo el canje.'));
+        emit(StoreFailed(L10n.current.identityNotConfirmed));
         return;
       case DeviceAuthResult.confirmed:
         break;
@@ -61,7 +62,7 @@ class StoreBloc extends Bloc<StoreEvent, StoreState> {
       _pending = null;
       emit(StoreRedeemed(benefit, transaction));
     } catch (e) {
-      final error = ApiException.from(e, 'No se pudo canjear el beneficio');
+      final error = ApiException.from(e, L10n.current.redeemError);
       // A 4xx is a definitive answer; without a response or with a 5xx the debit may have happened
       final status = error.status;
       if (status != null && status < 500) _pending = null;

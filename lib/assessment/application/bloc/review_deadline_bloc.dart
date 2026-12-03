@@ -1,5 +1,6 @@
 import 'package:bloc/bloc.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/infrastructure/network/api_exception.dart';
 import '../../domain/models/review_deadline_policy.dart';
 import '../../domain/repositories/verification_case_repository.dart';
@@ -21,7 +22,7 @@ class ReviewDeadlineBloc extends Bloc<ReviewDeadlineEvent, ReviewDeadlineState> 
     try {
       emit(ReviewDeadlineLoaded(await caseRepository.getReviewDeadlines()));
     } catch (e) {
-      emit(ReviewDeadlineError(ApiException.from(e, 'No se pudo cargar el plazo de actividad').message));
+      emit(ReviewDeadlineError(ApiException.from(e, L10n.current.deadlineLoadError).message));
     }
   }
 
@@ -30,16 +31,12 @@ class ReviewDeadlineBloc extends Bloc<ReviewDeadlineEvent, ReviewDeadlineState> 
     if (current is! ReviewDeadlineLoaded || current.saving) return;
     final hours = int.tryParse(event.premiumHours.trim());
     if (hours == null || hours < 1 || hours > ReviewDeadlinePolicy.premiumMaxHours) {
-      emit(current.copyWith(
-        error: 'Las horas del plan mensual van de 1 a ${ReviewDeadlinePolicy.premiumMaxHours}',
-      ));
+      emit(current.copyWith(error: L10n.current.premiumHoursRange(ReviewDeadlinePolicy.premiumMaxHours)));
       return;
     }
     final days = int.tryParse(event.freeBusinessDays.trim());
     if (days == null || days < 1 || days > ReviewDeadlinePolicy.freeMaxBusinessDays) {
-      emit(current.copyWith(
-        error: 'Los días hábiles del plan gratuito van de 1 a ${ReviewDeadlinePolicy.freeMaxBusinessDays}',
-      ));
+      emit(current.copyWith(error: L10n.current.freeDaysRange(ReviewDeadlinePolicy.freeMaxBusinessDays)));
       return;
     }
     emit(current.copyWith(saving: true));
@@ -48,9 +45,9 @@ class ReviewDeadlineBloc extends Bloc<ReviewDeadlineEvent, ReviewDeadlineState> 
         premiumPlanHours: hours,
         freePlanBusinessDays: days,
       );
-      emit(current.copyWith(policies: policies, notice: 'Plazo de actividad guardado'));
+      emit(current.copyWith(policies: policies, notice: L10n.current.deadlineSaved));
     } catch (e) {
-      emit(current.copyWith(error: ApiException.from(e, 'No se pudo guardar el plazo de actividad').message));
+      emit(current.copyWith(error: ApiException.from(e, L10n.current.deadlineSaveError).message));
     }
   }
 }
