@@ -1,6 +1,7 @@
 import 'package:bloc/bloc.dart';
 
 import '../../../assessment/domain/repositories/verification_case_repository.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/infrastructure/network/api_exception.dart';
 import '../../domain/models/platform_metrics.dart';
 import '../../domain/repositories/reputation_repository.dart';
@@ -31,7 +32,7 @@ class SupervisionBloc extends Bloc<SupervisionEvent, SupervisionState> {
           if (v.verifierUserId != userId) v,
       ]));
     } catch (e) {
-      final error = ApiException.from(e, 'No se pudo cargar a los Verificadores');
+      final error = ApiException.from(e, L10n.current.verifiersLoadError);
       final latest = state;
       // Una recarga silenciosa que falla deja la lista a la vista y solo avisa el error
       if (event.silent && error.status != 403 && latest is SupervisionLoaded) {
@@ -47,13 +48,11 @@ class SupervisionBloc extends Bloc<SupervisionEvent, SupervisionState> {
     if (current is! SupervisionLoaded || current.busyUserId != null) return;
     final justification = event.justification.trim();
     if (justification.isEmpty) {
-      emit(current.copyWith(error: 'Escribe la justificación de la suspensión'));
+      emit(current.copyWith(error: L10n.current.suspensionJustificationRequired));
       return;
     }
     if (justification.length > VerifierMetric.justificationMaxLength) {
-      emit(current.copyWith(
-        error: 'La justificación no puede pasar de ${VerifierMetric.justificationMaxLength} caracteres',
-      ));
+      emit(current.copyWith(error: L10n.current.justificationTooLong(VerifierMetric.justificationMaxLength)));
       return;
     }
     emit(current.copyWith(busyUserId: event.verifierUserId));
@@ -61,10 +60,10 @@ class SupervisionBloc extends Bloc<SupervisionEvent, SupervisionState> {
       await caseRepository.suspendVerifier(event.verifierUserId, justification);
       emit(current.copyWith(
         verifiers: _withSuspended(current.verifiers, event.verifierUserId, true),
-        notice: 'Verificador suspendido',
+        notice: L10n.current.verifierSuspended,
       ));
     } catch (e) {
-      final error = ApiException.from(e, 'No se pudo suspender al Verificador');
+      final error = ApiException.from(e, L10n.current.verifierSuspendError);
       emit(current.copyWith(error: error.message));
       // 409: el Verificador cambió desde que se cargó la lista (ya suspendido o con otra confiabilidad)
       if (error.status == 409) add(const SupervisionRequested(silent: true));
@@ -79,10 +78,10 @@ class SupervisionBloc extends Bloc<SupervisionEvent, SupervisionState> {
       await caseRepository.reinstateVerifier(event.verifierUserId);
       emit(current.copyWith(
         verifiers: _withSuspended(current.verifiers, event.verifierUserId, false),
-        notice: 'Verificador reactivado',
+        notice: L10n.current.verifierReinstated,
       ));
     } catch (e) {
-      emit(current.copyWith(error: ApiException.from(e, 'No se pudo reactivar al Verificador').message));
+      emit(current.copyWith(error: ApiException.from(e, L10n.current.verifierReinstateError).message));
     }
   }
 
