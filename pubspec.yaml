@@ -10,6 +10,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # i18n: inglés (en_US) por defecto y español latinoamericano (es_419)
+  flutter_localizations:
+    sdk: flutter
+  intl: any
   # Arquitectura: BLoC + Dio + get_it, organizada por bounded context
   bloc: ^9.0.0
   flutter_bloc: ^9.1.1
@@ -27,6 +31,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  generate: true
   assets:
     - assets/images/
   fonts:

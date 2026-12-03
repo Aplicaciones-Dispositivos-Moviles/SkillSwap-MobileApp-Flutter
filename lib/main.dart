@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'iam/application/bloc/session_bloc.dart';
 import 'iam/presentation/views/login_view.dart';
+import 'l10n/l10n.dart';
 import 'service_locator.dart';
 import 'shared/infrastructure/network/session_token.dart';
 import 'shared/presentation/design/app_theme.dart';
@@ -31,9 +32,17 @@ class SkillSwapVerifierApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'SkillSwap Verificador',
+      onGenerateTitle: (context) => context.l10n.appTitle,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
+      // Inglés por defecto; español latinoamericano si el teléfono está en español
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: L10n.supportedLocales,
+      builder: (context, child) {
+        // Los BLoCs y los repositorios arman sus mensajes con el mismo idioma que la interfaz
+        L10n.use(Localizations.localeOf(context));
+        return child!;
+      },
       home: BlocBuilder<SessionBloc, SessionState>(
         // Solo cambia de pantalla al entrar o salir; el login maneja sus propios estados
         buildWhen: (previous, current) => (previous is Authenticated) != (current is Authenticated) ||

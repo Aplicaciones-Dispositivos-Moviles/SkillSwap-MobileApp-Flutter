@@ -10,6 +10,7 @@ import 'assessment/infrastructure/repositories/verification_case_repository_impl
 import 'iam/application/bloc/session_bloc.dart';
 import 'iam/domain/repositories/auth_repository.dart';
 import 'iam/infrastructure/repositories/auth_repository_impl.dart';
+import 'l10n/l10n.dart';
 import 'moderation/application/bloc/dispute_detail_bloc.dart';
 import 'moderation/application/bloc/disputes_bloc.dart';
 import 'moderation/domain/repositories/moderation_repository.dart';
@@ -27,6 +28,7 @@ import 'shared/domain/services/device_authenticator.dart';
 import 'shared/domain/services/storage_service.dart';
 import 'shared/infrastructure/network/api_config.dart';
 import 'shared/infrastructure/network/auth_interceptor.dart';
+import 'shared/infrastructure/network/language_interceptor.dart';
 import 'shared/infrastructure/network/session_token.dart';
 import 'shared/infrastructure/services/local_auth_authenticator.dart';
 import 'shared/infrastructure/services/secure_storage_service.dart';
@@ -44,12 +46,11 @@ void setupServiceLocator() {
       baseUrl: ApiConfig.baseUrl,
       connectTimeout: ApiConfig.timeout,
       receiveTimeout: ApiConfig.timeout,
-      headers: {
-        'Accept': 'application/json',
-        'Accept-Language': 'es-419', // mensajes de error del backend en español
-      },
+      headers: {'Accept': 'application/json'},
     ));
-    dio.interceptors.add(AuthInterceptor(getIt<SessionToken>()));
+    dio.interceptors
+      ..add(LanguageInterceptor(() => L10n.languageTag)) // mensajes del backend en el idioma de la app
+      ..add(AuthInterceptor(getIt<SessionToken>()));
     return dio;
   });
 
