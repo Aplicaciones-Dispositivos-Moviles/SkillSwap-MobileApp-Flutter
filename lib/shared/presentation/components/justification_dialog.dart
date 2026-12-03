@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n.dart';
 import '../design/app_colors.dart';
 
 // Pide la justificación de una acción del Verificador senior (reevaluar o suspender).
@@ -37,7 +38,7 @@ class _JustificationDialogState extends State<JustificationDialog> {
   void _submit() {
     final value = _controller.text.trim();
     if (value.isEmpty) {
-      setState(() => _error = 'Escribe la justificación');
+      setState(() => _error = context.l10n.justificationRequired);
       return;
     }
     Navigator.of(context).pop(value);
@@ -45,6 +46,7 @@ class _JustificationDialogState extends State<JustificationDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
       title: Text(widget.title),
       content: Column(
@@ -58,7 +60,7 @@ class _JustificationDialogState extends State<JustificationDialog> {
             maxLines: 4,
             maxLength: widget.maxLength,
             textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: 'Justificación', errorText: _error),
+            decoration: InputDecoration(labelText: l10n.justificationLabel, errorText: _error),
             onChanged: (_) {
               if (_error != null) setState(() => _error = null);
             },
@@ -66,7 +68,7 @@ class _JustificationDialogState extends State<JustificationDialog> {
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.cancel)),
         FilledButton(
           onPressed: _submit,
           style: widget.destructive ? FilledButton.styleFrom(backgroundColor: AppColors.error) : null,
