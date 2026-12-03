@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skillswap_verifier/l10n/l10n.dart';
 import 'package:skillswap_verifier/moderation/infrastructure/repositories/moderation_repository_impl.dart';
 import 'package:skillswap_verifier/shared/infrastructure/network/api_exception.dart';
 
@@ -29,6 +30,9 @@ class DisputesAdapter implements HttpClientAdapter {
 }
 
 void main() {
+  // Las etiquetas del certificado se revisan en español latinoamericano (es_419)
+  setUpAll(() => L10n.use(L10n.latinAmericanSpanish));
+
   ModerationRepositoryImpl repositoryWith(DisputesAdapter adapter) =>
       ModerationRepositoryImpl(dio: Dio(BaseOptions(baseUrl: 'https://api.test'))..httpClientAdapter = adapter);
 
