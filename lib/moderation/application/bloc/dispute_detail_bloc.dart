@@ -1,5 +1,6 @@
 import 'package:bloc/bloc.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/infrastructure/network/api_exception.dart';
 import '../../domain/models/dispute.dart';
 import '../../domain/models/dispute_evidence.dart';
@@ -22,7 +23,7 @@ class DisputeDetailBloc extends Bloc<DisputeDetailEvent, DisputeDetailState> {
     try {
       emit(DisputeDetailLoaded(await moderationRepository.getEvidence(event.disputeId)));
     } catch (e) {
-      emit(DisputeDetailError(ApiException.from(e, 'No se pudo abrir la disputa').message));
+      emit(DisputeDetailError(ApiException.from(e, L10n.current.disputeOpenError).message));
     }
   }
 
@@ -33,14 +34,11 @@ class DisputeDetailBloc extends Bloc<DisputeDetailEvent, DisputeDetailState> {
     if (!evidence.dispute.isPending) return;
     final notes = event.notes.trim();
     if (notes.isEmpty) {
-      emit(DisputeDetailLoaded(evidence, error: 'Escribe tus observaciones antes de decidir'));
+      emit(DisputeDetailLoaded(evidence, error: L10n.current.observationsRequired));
       return;
     }
     if (notes.length > Dispute.notesMaxLength) {
-      emit(DisputeDetailLoaded(
-        evidence,
-        error: 'Las observaciones no pueden pasar de ${Dispute.notesMaxLength} caracteres',
-      ));
+      emit(DisputeDetailLoaded(evidence, error: L10n.current.observationsTooLong(Dispute.notesMaxLength)));
       return;
     }
     emit(DisputeDetailLoaded(evidence, submitting: true));
@@ -52,7 +50,7 @@ class DisputeDetailBloc extends Bloc<DisputeDetailEvent, DisputeDetailState> {
       );
       emit(DisputeResolved(evidence, resolved));
     } catch (e) {
-      final error = ApiException.from(e, 'No se pudo registrar tu decisión');
+      final error = ApiException.from(e, L10n.current.decisionSubmitError);
       emit(DisputeDetailLoaded(evidence, error: error.message, outdated: error.status == 409));
     }
   }

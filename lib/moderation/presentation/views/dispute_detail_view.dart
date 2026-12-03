@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/domain/utils/formatters.dart';
 import '../../../shared/presentation/components/justification_dialog.dart';
+import '../../../shared/presentation/components/loading_view.dart';
 import '../../../shared/presentation/components/message_view.dart';
 import '../../../shared/presentation/components/status_chip.dart';
 import '../../../shared/presentation/design/app_colors.dart';
@@ -17,15 +19,13 @@ class DisputeDetailView extends StatelessWidget {
 
   Future<void> _decide(BuildContext context, {required bool verify}) async {
     final bloc = context.read<DisputeDetailBloc>();
+    final l10n = context.l10n;
     final notes = await showDialog<String>(
       context: context,
       builder: (_) => JustificationDialog(
-        title: verify ? '¿Verificar este certificado?' : '¿Rechazar este certificado?',
-        description: verify
-            ? 'El certificado quedará verificado y contará como habilidad demostrada. No se puede deshacer. '
-                'Escribe tus observaciones.'
-            : 'El certificado quedará rechazado. No se puede deshacer. Escribe tus observaciones.',
-        confirmLabel: verify ? 'Verificar' : 'Rechazar',
+        title: verify ? l10n.verifyCertificateQuestion : l10n.rejectCertificateQuestion,
+        description: verify ? l10n.verifyCertificateWarning : l10n.rejectCertificateWarning,
+        confirmLabel: verify ? l10n.verifyAction : l10n.reject,
         maxLength: Dispute.notesMaxLength,
         destructive: !verify,
       ),
@@ -35,6 +35,7 @@ class DisputeDetailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return BlocConsumer<DisputeDetailBloc, DisputeDetailState>(
       listener: (context, state) async {
         if (state is DisputeDetailLoaded && state.error != null) {
@@ -54,9 +55,9 @@ class DisputeDetailView extends StatelessWidget {
                 color: verified ? AppColors.success : AppColors.error,
                 size: 40,
               ),
-              title: Text(verified ? 'Certificado verificado' : 'Certificado rechazado'),
-              content: const Text('Registramos tu decisión y guardamos tus observaciones.'),
-              actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Entendido'))],
+              title: Text(verified ? l10n.outcomeVerified : l10n.outcomeRejected),
+              content: Text(l10n.disputeDecisionRecorded),
+              actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(l10n.gotIt))],
             ),
           );
           if (context.mounted) Navigator.of(context).pop(true);
@@ -64,10 +65,10 @@ class DisputeDetailView extends StatelessWidget {
       },
       builder: (context, state) {
         return switch (state) {
-          DisputeDetailLoading() => const Scaffold(body: Center(child: CircularProgressIndicator())),
+          DisputeDetailLoading() => const Scaffold(body: LoadingView()),
           DisputeDetailError(:final message) => Scaffold(
               appBar: AppBar(),
-              body: MessageView(icon: Icons.error_outline, title: 'No se pudo abrir la disputa', message: message),
+              body: MessageView(icon: Icons.error_outline, title: l10n.disputeOpenError, message: message),
             ),
           DisputeDetailLoaded(:final evidence, :final submitting) => _content(context, evidence, submitting),
           DisputeResolved(:final evidence) => _content(context, evidence, true),
@@ -78,24 +79,25 @@ class DisputeDetailView extends StatelessWidget {
 
   Widget _content(BuildContext context, DisputeEvidence evidence, bool submitting) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final dispute = evidence.dispute;
     final certificate = evidence.certificate;
     return Scaffold(
-      appBar: AppBar(title: const Text('Certificado sospechoso')),
+      appBar: AppBar(title: Text(l10n.sourceSuspiciousCertificate)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
         children: [
           Text(
-            'La revisión es ciega: no ves de quién es el certificado.',
+            l10n.blindReview,
             style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 16),
           _ReasonsCard(dispute),
           const SizedBox(height: 12),
           if (certificate == null)
-            const _InfoCard(
-              title: 'Certificado',
-              child: Text('El certificado ya no existe, así que no hay evidencia que revisar.'),
+            _InfoCard(
+              title: l10n.certificateSection,
+              child: Text(l10n.certificateGone),
             )
           else
             _CertificateCard(certificate),
@@ -114,21 +116,29 @@ class DisputeDetailView extends StatelessWidget {
   }
 
   List<Widget> _decision(BuildContext context, bool submitting, {required bool enabled}) {
+    final l10n = context.l10n;
     if (submitting) {
-      return const [Center(child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator()))];
+      return [
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: CircularProgressIndicator(semanticsLabel: l10n.sending),
+          ),
+        ),
+      ];
     }
     return [
       FilledButton.icon(
         onPressed: enabled ? () => _decide(context, verify: true) : null,
         icon: const Icon(Icons.verified_outlined),
-        label: const Text('Verificar certificado'),
+        label: Text(l10n.verifyCertificate),
       ),
       const SizedBox(height: 12),
       FilledButton.icon(
         onPressed: enabled ? () => _decide(context, verify: false) : null,
         style: FilledButton.styleFrom(backgroundColor: AppColors.error),
         icon: const Icon(Icons.block_outlined),
-        label: const Text('Rechazar certificado'),
+        label: Text(l10n.rejectCertificate),
       ),
     ];
   }
@@ -151,7 +161,15 @@ class _InfoCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title.toUpperCase(), style: text.labelMedium?.copyWith(color: AppColors.textSecondary)),
+            // Se ve en mayúsculas, pero el lector de pantalla lo lee normal y como encabezado
+            Semantics(
+              header: true,
+              child: Text(
+                title.toUpperCase(),
+                semanticsLabel: title,
+                style: text.labelMedium?.copyWith(color: AppColors.textSecondary),
+              ),
+            ),
             const SizedBox(height: 8),
             child,
           ],
@@ -169,8 +187,9 @@ class _ReasonsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     return _InfoCard(
-      title: 'Por qué es sospechoso',
+      title: l10n.whySuspicious,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -189,7 +208,7 @@ class _ReasonsCard extends StatelessWidget {
               ),
             ),
           Text(
-            'Abierta el ${shortDate(dispute.raisedAt)}',
+            l10n.openedOn(shortDate(dispute.raisedAt)),
             style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
           ),
         ],
@@ -206,11 +225,12 @@ class _CertificateCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final highRisk = certificate.riskLevel == 'HighRisk';
     final lowRisk = certificate.riskLevel == 'LowRisk';
     final fileUrl = certificate.fileUrl;
     return _InfoCard(
-      title: 'Certificado en revisión',
+      title: l10n.certificateUnderReview,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -230,26 +250,26 @@ class _CertificateCard extends StatelessWidget {
             _UnreadNotice(certificate),
             const SizedBox(height: 12),
           ],
-          _Field('Institución', certificate.institutionName),
-          _Field('Titular leído por el OCR', certificate.holderName),
+          _Field(l10n.fieldInstitution, certificate.institutionName),
+          _Field(l10n.fieldHolderOcr, certificate.holderName),
           Padding(padding: const EdgeInsets.only(bottom: 8), child: _HolderChip(certificate.holderNameComparison)),
-          _Field('Fecha de emisión', certificate.issueDate == null ? '' : certificate.issueDateLabel),
-          _Field('N.º de certificado', certificate.certificateNumber),
-          _Field('Código de verificación', certificate.verificationCode),
-          _Field('Registrado el', shortDate(certificate.createdAt)),
+          _Field(l10n.fieldIssueDate, certificate.issueDate == null ? '' : certificate.issueDateLabel),
+          _Field(l10n.fieldCertificateNumber, certificate.certificateNumber),
+          _Field(l10n.fieldVerificationCode, certificate.verificationCode),
+          _Field(l10n.fieldRegisteredOn, shortDate(certificate.createdAt)),
           const SizedBox(height: 4),
           if (certificate.verificationUrl.isNotEmpty)
             OutlinedButton.icon(
               onPressed: () => _openUrl(certificate.verificationUrl),
               icon: const Icon(Icons.link),
-              label: const Text('Abrir la verificación oficial'),
+              label: Text(l10n.openOfficialVerification),
             ),
           if (fileUrl != null && fileUrl.isNotEmpty) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () => _openUrl(fileUrl),
               icon: const Icon(Icons.description_outlined),
-              label: const Text('Ver archivo del certificado'),
+              label: Text(l10n.viewCertificateFile),
             ),
           ],
         ],
@@ -267,17 +287,20 @@ class _Field extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
-          if (value.isEmpty)
-            Text('No se pudo leer', style: text.bodyMedium?.copyWith(color: AppColors.warning))
-          else
-            Text(value, style: text.bodyMedium),
-        ],
+    // Rótulo y valor se leen juntos: "Institution, Coursera"
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
+            if (value.isEmpty)
+              Text(context.l10n.couldNotRead, style: text.bodyMedium?.copyWith(color: AppColors.warning))
+            else
+              Text(value, style: text.bodyMedium),
+          ],
+        ),
       ),
     );
   }
@@ -290,20 +313,21 @@ class _ResolvedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final verified = dispute.outcome == Dispute.upheld;
     return _InfoCard(
-      title: 'Tu decisión',
+      title: l10n.yourDecision,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           StatusChip(
-            dispute.outcomeLabel ?? 'Resuelta',
+            dispute.outcomeLabel ?? l10n.disputeResolved,
             color: verified ? AppColors.success : AppColors.error,
             container: verified ? AppColors.successContainer : AppColors.errorContainer,
             icon: verified ? Icons.verified_outlined : Icons.block_outlined,
           ),
           const SizedBox(height: 8),
-          Text('Resuelta el ${shortDate(dispute.resolvedAt)}'),
+          Text(l10n.resolvedOn(shortDate(dispute.resolvedAt))),
           if ((dispute.resolutionNotes ?? '').isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(dispute.resolutionNotes!),
@@ -314,7 +338,6 @@ class _ResolvedCard extends StatelessWidget {
   }
 }
 
-
 // Qué datos no pudo leer el OCR; si falta el titular, el revisor tiene que mirar el nombre en el archivo.
 class _UnreadNotice extends StatelessWidget {
   final CertificateEvidence certificate;
@@ -324,6 +347,11 @@ class _UnreadNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
+    final message = [
+      l10n.ocrUnread(certificate.unreadFields.join(', ')),
+      if (certificate.holderUnread) l10n.holderUnreadHint,
+    ].join(' ');
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(color: AppColors.warningContainer, borderRadius: BorderRadius.circular(8)),
@@ -335,11 +363,7 @@ class _UnreadNotice extends StatelessWidget {
             child: Icon(Icons.visibility_off_outlined, size: 16, color: AppColors.warning),
           ),
           Expanded(
-            child: Text(
-              'El OCR no pudo leer: ${certificate.unreadFields.join(', ')}.'
-              '${certificate.holderUnread ? ' Revisa en el archivo que el nombre del titular sea coherente.' : ''}',
-              style: text.bodySmall?.copyWith(color: AppColors.textPrimary),
-            ),
+            child: Text(message, style: text.bodySmall?.copyWith(color: AppColors.textPrimary)),
           ),
         ],
       ),
@@ -355,19 +379,20 @@ class _HolderChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return switch (comparison) {
-      CertificateEvidence.holderMatch => const StatusChip(
-          'El titular coincide con el nombre registrado',
+      CertificateEvidence.holderMatch => StatusChip(
+          l10n.holderMatch,
           icon: Icons.check_circle_outline,
         ),
-      CertificateEvidence.holderMismatch => const StatusChip(
-          'El titular no coincide con el nombre registrado',
+      CertificateEvidence.holderMismatch => StatusChip(
+          l10n.holderMismatch,
           color: AppColors.error,
           container: AppColors.errorContainer,
           icon: Icons.warning_amber_outlined,
         ),
-      _ => const StatusChip(
-          'No se pudo comparar el titular con la cuenta',
+      _ => StatusChip(
+          l10n.holderNotComparable,
           color: AppColors.warning,
           container: AppColors.warningContainer,
           icon: Icons.help_outline,
@@ -385,13 +410,14 @@ class _MatchesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Certificados ya registrados', style: text.titleMedium),
+        Semantics(header: true, child: Text(l10n.alreadyRegisteredCertificates, style: text.titleMedium)),
         const SizedBox(height: 4),
         Text(
-          'Otras cuentas ya registraron estos certificados. Ábrelos y compáralos con el que estás revisando.',
+          l10n.matchesIntro,
           style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
         ),
         const SizedBox(height: 8),
@@ -409,6 +435,7 @@ class _MatchCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final fileUrl = match.fileUrl;
     final course = (match.courseName ?? '').trim();
     return Card(
@@ -420,7 +447,9 @@ class _MatchCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(child: Text(course.isEmpty ? 'Certificado #${match.certificateId}' : course, style: text.titleSmall)),
+                Expanded(
+                  child: Text(course.isEmpty ? l10n.certificateWithId(match.certificateId) : course, style: text.titleSmall),
+                ),
                 Text(match.statusLabel, style: text.labelMedium?.copyWith(color: AppColors.textSecondary)),
               ],
             ),
@@ -439,21 +468,21 @@ class _MatchCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            _Field('Institución', match.institutionName ?? ''),
-            _Field('Titular leído por el OCR', match.holderName ?? ''),
-            _Field('Fecha de emisión', match.issueDate == null ? '' : shortDay(match.issueDate)),
-            _Field('N.º de certificado', match.certificateNumber ?? ''),
-            _Field('Código de verificación', match.verificationCode ?? ''),
-            _Field('Registrado el', shortDate(match.createdAt)),
+            _Field(l10n.fieldInstitution, match.institutionName ?? ''),
+            _Field(l10n.fieldHolderOcr, match.holderName ?? ''),
+            _Field(l10n.fieldIssueDate, match.issueDate == null ? '' : shortDay(match.issueDate)),
+            _Field(l10n.fieldCertificateNumber, match.certificateNumber ?? ''),
+            _Field(l10n.fieldVerificationCode, match.verificationCode ?? ''),
+            _Field(l10n.fieldRegisteredOn, shortDate(match.createdAt)),
             const SizedBox(height: 4),
             if (match.hasFile)
               OutlinedButton.icon(
                 onPressed: () => _openUrl(fileUrl!),
                 icon: const Icon(Icons.description_outlined),
-                label: const Text('Ver archivo del certificado'),
+                label: Text(l10n.viewCertificateFile),
               )
             else
-              Text('Archivo no disponible', style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
+              Text(l10n.fileNotAvailable, style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
           ],
         ),
       ),

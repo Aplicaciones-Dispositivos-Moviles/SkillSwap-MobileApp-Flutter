@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/infrastructure/network/api_exception.dart';
 import '../../domain/models/dispute.dart';
 import '../../domain/models/dispute_evidence.dart';
@@ -19,7 +20,7 @@ class ModerationRepositoryImpl implements ModerationRepository {
       );
       return [for (final d in (response.data as List)) Dispute.fromJson(d as Map<String, dynamic>)];
     } catch (e) {
-      throw ApiException.from(e, 'No se pudieron cargar las disputas');
+      throw ApiException.from(e, L10n.current.disputesLoadError);
     }
   }
 
@@ -29,7 +30,7 @@ class ModerationRepositoryImpl implements ModerationRepository {
       final response = await dio.get('/api/v1/disputes/$disputeId/evidence');
       return DisputeEvidence.fromJson(response.data as Map<String, dynamic>);
     } catch (e) {
-      throw ApiException.from(e, 'No se pudo abrir la disputa');
+      throw ApiException.from(e, L10n.current.disputeOpenError);
     }
   }
 
@@ -42,7 +43,7 @@ class ModerationRepositoryImpl implements ModerationRepository {
       );
       return Dispute.fromJson(response.data as Map<String, dynamic>);
     } catch (e) {
-      throw ApiException.from(e, 'No se pudo registrar tu decisión');
+      throw ApiException.from(e, L10n.current.decisionSubmitError);
     }
   }
 }

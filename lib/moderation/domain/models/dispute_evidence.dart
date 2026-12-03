@@ -1,3 +1,4 @@
+import '../../../l10n/l10n.dart';
 import '../../../shared/domain/utils/formatters.dart';
 import 'dispute.dart';
 
@@ -61,23 +62,26 @@ class CertificateEvidence {
   }
 
   String get riskLabel => switch (riskLevel) {
-        'LowRisk' => 'Riesgo bajo',
-        'HighRisk' => 'Riesgo alto',
-        _ => 'Requiere revisión',
+        'LowRisk' => L10n.current.riskLow,
+        'HighRisk' => L10n.current.riskHigh,
+        _ => L10n.current.riskNeedsReview,
       };
 
   // dd/MM/yyyy; la fecha de emisión no trae hora
   String get issueDateLabel => shortDay(issueDate);
 
   // Datos que el OCR no pudo leer, para decírselo al revisor en lugar de mostrar un guion
-  List<String> get unreadFields => [
-        if (holderName.trim().isEmpty) 'titular',
-        if (institutionName.trim().isEmpty) 'institución',
-        if (courseName.trim().isEmpty) 'curso',
-        if (issueDate == null) 'fecha de emisión',
-        if (certificateNumber.trim().isEmpty) 'número de certificado',
-        if (verificationCode.trim().isEmpty) 'código de verificación',
-      ];
+  List<String> get unreadFields {
+    final l10n = L10n.current;
+    return [
+      if (holderName.trim().isEmpty) l10n.unreadHolder,
+      if (institutionName.trim().isEmpty) l10n.unreadInstitution,
+      if (courseName.trim().isEmpty) l10n.unreadCourse,
+      if (issueDate == null) l10n.unreadIssueDate,
+      if (certificateNumber.trim().isEmpty) l10n.unreadCertificateNumber,
+      if (verificationCode.trim().isEmpty) l10n.unreadVerificationCode,
+    ];
+  }
 
   bool get holderUnread => holderName.trim().isEmpty;
 }
@@ -125,19 +129,20 @@ class CertificateMatch {
         fileUrl: json['fileUrl'] as String?,
       );
 
-  static const matchLabels = {
-    'DuplicateFile': 'Mismo archivo',
-    'DuplicateCertificateNumber': 'Mismo número de certificado',
-    'DuplicateVerificationCode': 'Mismo código de verificación',
-  };
+  static String? matchLabel(String matchedBy) => switch (matchedBy) {
+        'DuplicateFile' => L10n.current.matchSameFile,
+        'DuplicateCertificateNumber' => L10n.current.matchSameCertificateNumber,
+        'DuplicateVerificationCode' => L10n.current.matchSameVerificationCode,
+        _ => null,
+      };
 
-  List<String> get matchedByLabels => [for (final m in matchedBy) matchLabels[m] ?? m];
+  List<String> get matchedByLabels => [for (final m in matchedBy) matchLabel(m) ?? m];
 
   String get statusLabel => switch (status) {
-        'Verified' => 'Verificado',
-        'Rejected' => 'Rechazado',
-        'Suspicious' => 'Sospechoso',
-        _ => 'Sin verificar',
+        'Verified' => L10n.current.certStatusVerified,
+        'Rejected' => L10n.current.certStatusRejected,
+        'Suspicious' => L10n.current.certStatusSuspicious,
+        _ => L10n.current.certStatusUnverified,
       };
 
   bool get hasFile => (fileUrl ?? '').isNotEmpty;
