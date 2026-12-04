@@ -2090,6 +2090,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not reinstate the Verifier'**
   String get verifierReinstateError;
+
+  /// No description provided for @openNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openNotification;
 }
 
 class _AppLocalizationsDelegate

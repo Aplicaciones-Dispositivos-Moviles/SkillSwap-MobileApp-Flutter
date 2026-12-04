@@ -393,5 +393,6 @@
   "verifierSuspended": "Verifier suspended",
   "verifierSuspendError": "Could not suspend the Verifier",
   "verifierReinstated": "Verifier reinstated",
-  "verifierReinstateError": "Could not reinstate the Verifier"
+  "verifierReinstateError": "Could not reinstate the Verifier",
+  "openNotification": "Open"
 }

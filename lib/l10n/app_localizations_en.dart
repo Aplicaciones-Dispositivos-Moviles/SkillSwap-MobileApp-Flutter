@@ -1199,4 +1199,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get verifierReinstateError => 'Could not reinstate the Verifier';
+
+  @override
+  String get openNotification => 'Open';
 }

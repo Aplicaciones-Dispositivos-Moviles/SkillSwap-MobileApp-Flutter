@@ -342,5 +342,6 @@
   "verifierSuspended": "Verificador suspendido",
   "verifierSuspendError": "No se pudo suspender al Verificador",
   "verifierReinstated": "Verificador reactivado",
-  "verifierReinstateError": "No se pudo reactivar al Verificador"
+  "verifierReinstateError": "No se pudo reactivar al Verificador",
+  "openNotification": "Abrir"
 }

@@ -8,8 +8,11 @@ import 'assessment/application/bloc/review_deadline_bloc.dart';
 import 'assessment/domain/repositories/verification_case_repository.dart';
 import 'assessment/infrastructure/repositories/verification_case_repository_impl.dart';
 import 'iam/application/bloc/session_bloc.dart';
+import 'iam/application/services/push_token_sync.dart';
 import 'iam/domain/repositories/auth_repository.dart';
+import 'iam/domain/repositories/device_token_repository.dart';
 import 'iam/infrastructure/repositories/auth_repository_impl.dart';
+import 'iam/infrastructure/repositories/device_token_repository_impl.dart';
 import 'l10n/l10n.dart';
 import 'moderation/application/bloc/dispute_detail_bloc.dart';
 import 'moderation/application/bloc/disputes_bloc.dart';
@@ -25,6 +28,7 @@ import 'reputation/application/bloc/supervision_bloc.dart';
 import 'reputation/domain/repositories/reputation_repository.dart';
 import 'reputation/infrastructure/repositories/reputation_repository_impl.dart';
 import 'shared/domain/services/device_authenticator.dart';
+import 'shared/domain/services/push_notification_service.dart';
 import 'shared/domain/services/storage_service.dart';
 import 'shared/infrastructure/network/api_config.dart';
 import 'shared/infrastructure/network/auth_interceptor.dart';
@@ -36,8 +40,10 @@ import 'shared/infrastructure/services/secure_storage_service.dart';
 final getIt = GetIt.instance;
 
 // Registra en un solo lugar el cliente HTTP, los repositorios de cada bounded context y los BLoCs.
-void setupServiceLocator() {
+// [push] is the Firebase push service, or the disabled one when Firebase is not configured.
+void setupServiceLocator({PushNotificationService push = const DisabledPushNotificationService()}) {
   // ---------- shared ----------
+  getIt.registerSingleton<PushNotificationService>(push);
   getIt.registerLazySingleton<SessionToken>(() => SessionToken());
   getIt.registerLazySingleton<StorageService>(() => SecureStorageService());
   getIt.registerLazySingleton<DeviceAuthenticator>(() => LocalAuthAuthenticator());
@@ -58,13 +64,21 @@ void setupServiceLocator() {
   getIt.registerLazySingleton<AuthRepository>(
     () => AuthRepositoryImpl(dio: getIt<Dio>(), storage: getIt<StorageService>(), token: getIt<SessionToken>()),
   );
+  getIt.registerLazySingleton<DeviceTokenRepository>(
+    () => DeviceTokenRepositoryImpl(dio: getIt<Dio>(), token: getIt<SessionToken>()),
+  );
   getIt.registerLazySingleton<VerificationCaseRepository>(() => VerificationCaseRepositoryImpl(dio: getIt<Dio>()));
   getIt.registerLazySingleton<ReputationRepository>(() => ReputationRepositoryImpl(dio: getIt<Dio>()));
   getIt.registerLazySingleton<RecognitionRepository>(() => RecognitionRepositoryImpl(dio: getIt<Dio>()));
   getIt.registerLazySingleton<ModerationRepository>(() => ModerationRepositoryImpl(dio: getIt<Dio>()));
 
   // ---------- BLoCs ----------
-  getIt.registerLazySingleton<SessionBloc>(() => SessionBloc(authRepository: getIt<AuthRepository>()));
+  getIt.registerLazySingleton<PushTokenSync>(
+    () => PushTokenSync(push: getIt<PushNotificationService>(), repository: getIt<DeviceTokenRepository>()),
+  );
+  getIt.registerLazySingleton<SessionBloc>(
+    () => SessionBloc(authRepository: getIt<AuthRepository>(), pushTokenSync: getIt<PushTokenSync>()),
+  );
   // Los demás se crean por pantalla, con el usuario que inició sesión
   getIt.registerFactory<CasesBloc>(() => CasesBloc(
         userId: _currentUserId(),
