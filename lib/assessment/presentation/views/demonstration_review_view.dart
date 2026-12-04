@@ -64,12 +64,7 @@ class _DemonstrationReviewViewState extends State<DemonstrationReviewView> {
         final video = state.video;
         if (video != null) {
           // El video se reproduce dentro de la app con el enlace recién firmado
-          await openMedia(
-            context,
-            video.url,
-            contentType: video.contentType,
-            title: skillLabel(state.demonstration.skillTag),
-          );
+          await openVideo(context, video.url, title: skillLabel(state.demonstration.skillTag));
         }
         if (state.error != null && context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.error!)));

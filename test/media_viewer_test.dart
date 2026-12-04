@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skillswap_verifier/l10n/l10n.dart';
@@ -81,5 +84,44 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Could not open the file'), findsOneWidget);
+  });
+
+  testWidgets('a PDF download that never answers ends with a message instead of loading forever', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: L10n.supportedLocales,
+      home: PdfViewerView(url: 'https://files.test/c.pdf', download: (_) => Completer<Uint8List>().future),
+    ));
+    await tester.pump(pdfDownloadTimeout + const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.text('Could not open the file'), findsOneWidget);
+  });
+
+  testWidgets('a malformed video link shows a message instead of crashing', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: L10n.supportedLocales,
+      home: const VideoPlayerView(url: 'http://[broken'),
+    ));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Could not open the video'), findsOneWidget);
+  });
+
+  testWidgets('openVideo always uses the in-app player, even without a content type or extension', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: L10n.supportedLocales,
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => openVideo(context, 'https://api.cloudinary.com/v1_1/demo/video/download?public_id=x'),
+          child: const Text('open'),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(VideoPlayerView), findsOneWidget);
   });
 }

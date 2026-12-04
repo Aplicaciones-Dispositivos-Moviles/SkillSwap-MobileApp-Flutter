@@ -10,9 +10,13 @@ import '../components/message_view.dart';
 // Downloads a PDF without the session token (the signed link already authorizes it; the token must never reach
 // another host) and shows it inside the app with pinch to zoom.
 Future<Uint8List> downloadBytes(String url) async {
-  final response = await Dio().get<List<int>>(url, options: Options(responseType: ResponseType.bytes));
+  final dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 15), receiveTimeout: const Duration(seconds: 30)));
+  final response = await dio.get<List<int>>(url, options: Options(responseType: ResponseType.bytes));
   return Uint8List.fromList(response.data ?? const []);
 }
+
+// A download that never answers ends with the error message instead of an endless spinner.
+const pdfDownloadTimeout = Duration(seconds: 45);
 
 class PdfViewerView extends StatefulWidget {
   final String url;
@@ -35,7 +39,7 @@ class _PdfViewerViewState extends State<PdfViewerView> {
   void initState() {
     super.initState();
     _controller = PdfControllerPinch(
-      document: widget.download(widget.url).then(PdfDocument.openData),
+      document: widget.download(widget.url).timeout(pdfDownloadTimeout).then(PdfDocument.openData),
     );
   }
 

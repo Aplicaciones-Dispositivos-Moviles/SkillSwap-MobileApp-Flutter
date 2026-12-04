@@ -22,7 +22,11 @@ class _VideoPlayerViewState extends State<VideoPlayerView> {
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.url))..addListener(_onChanged);
+    // A malformed link shows the error message instead of throwing while the screen opens
+    final uri = Uri.tryParse(widget.url);
+    _failed = uri == null || !uri.hasScheme || uri.host.isEmpty;
+    _controller = VideoPlayerController.networkUrl(uri ?? Uri())..addListener(_onChanged);
+    if (_failed) return;
     _controller.initialize().then((_) {
       if (mounted) _controller.play();
     }).catchError((Object _) {

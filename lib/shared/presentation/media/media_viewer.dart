@@ -21,6 +21,10 @@ Future<void> openMedia(BuildContext context, String url, {String? contentType, S
   await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => viewer));
 }
 
+// The final demonstration is always a video, whatever its link looks like.
+Future<void> openVideo(BuildContext context, String url, {String? title}) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VideoPlayerView(url: url, title: title)));
+
 // A page of another site in an in-app browser tab (Custom Tabs). Without one, the default browser.
 Future<void> openWebPage(BuildContext context, String url) async {
   final uri = Uri.tryParse(url);
