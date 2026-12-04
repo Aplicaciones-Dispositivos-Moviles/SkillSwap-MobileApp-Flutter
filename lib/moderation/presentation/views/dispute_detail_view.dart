@@ -14,6 +14,8 @@ import '../../domain/models/dispute.dart';
 import '../../domain/models/dispute_evidence.dart';
 
 // US35 · Certificado sospechoso: la evidencia del certificado y la decisión del Verificador (verificarlo o rechazarlo).
+// S3 · Reporte de un Estudiante: el caso reportado, la decisión y sus notas, el motivo, y la decisión del senior
+// (desestimar el reporte o sancionar al Verificador).
 class DisputeDetailView extends StatelessWidget {
   const DisputeDetailView({super.key});
 
@@ -33,6 +35,22 @@ class DisputeDetailView extends StatelessWidget {
     if (notes != null) bloc.add(DisputeResolutionSubmitted(verify: verify, notes: notes));
   }
 
+  Future<void> _decideReport(BuildContext context, {required bool sanction}) async {
+    final bloc = context.read<DisputeDetailBloc>();
+    final l10n = context.l10n;
+    final notes = await showDialog<String>(
+      context: context,
+      builder: (_) => JustificationDialog(
+        title: sanction ? l10n.sanctionVerifierQuestion : l10n.dismissReportQuestion,
+        description: sanction ? l10n.sanctionVerifierWarning : l10n.dismissReportWarning,
+        confirmLabel: sanction ? l10n.sanctionVerifier : l10n.dismissReport,
+        maxLength: Dispute.notesMaxLength,
+        destructive: sanction,
+      ),
+    );
+    if (notes != null) bloc.add(ReportResolutionSubmitted(sanction: sanction, notes: notes));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -46,16 +64,16 @@ class DisputeDetailView extends StatelessWidget {
           if (state.outdated) Navigator.of(context).pop(true);
         }
         if (state is DisputeResolved) {
-          final verified = state.resolved.outcome == Dispute.upheld;
+          final favorable = _favorable(state.resolved);
           await showDialog<void>(
             context: context,
             builder: (dialogContext) => AlertDialog(
               icon: Icon(
-                verified ? Icons.check_circle : Icons.cancel,
-                color: verified ? AppColors.success : AppColors.error,
+                favorable ? Icons.check_circle : Icons.cancel,
+                color: favorable ? AppColors.success : AppColors.error,
                 size: 40,
               ),
-              title: Text(verified ? l10n.outcomeVerified : l10n.outcomeRejected),
+              title: Text(state.resolved.outcomeLabel ?? l10n.disputeResolved),
               content: Text(l10n.disputeDecisionRecorded),
               actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(l10n.gotIt))],
             ),
@@ -78,6 +96,7 @@ class DisputeDetailView extends StatelessWidget {
   }
 
   Widget _content(BuildContext context, DisputeEvidence evidence, bool submitting) {
+    if (evidence.dispute.isUserReport) return _reportContent(context, evidence.dispute, submitting);
     final text = Theme.of(context).textTheme;
     final l10n = context.l10n;
     final dispute = evidence.dispute;
@@ -115,18 +134,75 @@ class DisputeDetailView extends StatelessWidget {
     );
   }
 
+  // S3 · El reporte: qué caso, qué se decidió con qué notas y por qué lo reportó el Estudiante
+  Widget _reportContent(BuildContext context, Dispute dispute, bool submitting) {
+    final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.sourceUserReport)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+        children: [
+          Text(
+            l10n.reportIntro,
+            style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 16),
+          _ReportedDecisionCard(dispute),
+          const SizedBox(height: 12),
+          _InfoCard(
+            title: l10n.studentReason,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(dispute.reason, style: text.bodyMedium),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.openedOn(shortDate(dispute.raisedAt)),
+                  style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (dispute.isPending) ..._reportDecision(context, submitting) else _ResolvedCard(dispute),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _reportDecision(BuildContext context, bool submitting) {
+    final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
+    if (submitting) return [_sending(context)];
+    return [
+      Text(l10n.sanctionHint, style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        onPressed: () => _decideReport(context, sanction: false),
+        icon: const Icon(Icons.do_not_disturb_on_outlined),
+        label: Text(l10n.dismissReport),
+      ),
+      const SizedBox(height: 12),
+      FilledButton.icon(
+        onPressed: () => _decideReport(context, sanction: true),
+        style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+        icon: const Icon(Icons.gavel_outlined),
+        label: Text(l10n.sanctionVerifier),
+      ),
+    ];
+  }
+
+  Widget _sending(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: CircularProgressIndicator(semanticsLabel: context.l10n.sending),
+        ),
+      );
+
   List<Widget> _decision(BuildContext context, bool submitting, {required bool enabled}) {
     final l10n = context.l10n;
-    if (submitting) {
-      return [
-        Center(
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: CircularProgressIndicator(semanticsLabel: l10n.sending),
-          ),
-        ),
-      ];
-    }
+    if (submitting) return [_sending(context)];
     return [
       FilledButton.icon(
         onPressed: enabled ? () => _decide(context, verify: true) : null,
@@ -143,6 +219,9 @@ class DisputeDetailView extends StatelessWidget {
     ];
   }
 }
+
+// Una resolución favorable deja el certificado verificado o desestima el reporte
+bool _favorable(Dispute dispute) => dispute.outcome == Dispute.upheld || dispute.outcome == Dispute.dismissed;
 
 class _InfoCard extends StatelessWidget {
   final String title;
@@ -304,6 +383,49 @@ class _Field extends StatelessWidget {
   }
 }
 
+// S3 · El caso reportado: su código, la decisión del Verificador y las notas que dejó
+class _ReportedDecisionCard extends StatelessWidget {
+  final Dispute dispute;
+
+  const _ReportedDecisionCard(this.dispute);
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
+    final decision = dispute.reportedDecision;
+    final approved = decision == 'Approved';
+    final notes = (dispute.reportedNotes ?? '').trim();
+    return _InfoCard(
+      title: l10n.reportedCase,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(dispute.caseCode, style: text.titleSmall),
+          if (decision != null) ...[
+            const SizedBox(height: 12),
+            Text(l10n.reportedDecisionLabel, style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
+            const SizedBox(height: 4),
+            StatusChip(
+              approved ? l10n.approved : l10n.rejected,
+              icon: approved ? Icons.check : Icons.close,
+              color: approved ? AppColors.success : AppColors.error,
+              container: approved ? AppColors.successContainer : AppColors.errorContainer,
+            ),
+          ],
+          const SizedBox(height: 12),
+          Text(l10n.reportedNotesLabel, style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
+          const SizedBox(height: 4),
+          if (notes.isEmpty)
+            Text(l10n.noReportedNotes, style: text.bodyMedium?.copyWith(color: AppColors.textSecondary))
+          else
+            Text(notes, style: text.bodyMedium),
+        ],
+      ),
+    );
+  }
+}
+
 class _ResolvedCard extends StatelessWidget {
   final Dispute dispute;
 
@@ -312,7 +434,12 @@ class _ResolvedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final verified = dispute.outcome == Dispute.upheld;
+    final favorable = _favorable(dispute);
+    final icon = switch (dispute.outcome) {
+      Dispute.sanctioned => Icons.gavel_outlined,
+      Dispute.dismissed => Icons.do_not_disturb_on_outlined,
+      _ => favorable ? Icons.verified_outlined : Icons.block_outlined,
+    };
     return _InfoCard(
       title: l10n.yourDecision,
       child: Column(
@@ -320,9 +447,9 @@ class _ResolvedCard extends StatelessWidget {
         children: [
           StatusChip(
             dispute.outcomeLabel ?? l10n.disputeResolved,
-            color: verified ? AppColors.success : AppColors.error,
-            container: verified ? AppColors.successContainer : AppColors.errorContainer,
-            icon: verified ? Icons.verified_outlined : Icons.block_outlined,
+            color: favorable ? AppColors.success : AppColors.error,
+            container: favorable ? AppColors.successContainer : AppColors.errorContainer,
+            icon: icon,
           ),
           const SizedBox(height: 8),
           Text(l10n.resolvedOn(shortDate(dispute.resolvedAt))),

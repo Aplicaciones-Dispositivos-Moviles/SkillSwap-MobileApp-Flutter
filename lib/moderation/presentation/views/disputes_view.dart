@@ -13,7 +13,8 @@ import '../../application/bloc/disputes_bloc.dart';
 import '../../domain/models/dispute.dart';
 import 'dispute_detail_view.dart';
 
-// US34 · Disputas asignadas al Verificador: los certificados sospechosos que debe revisar, de la más antigua a la más reciente.
+// US34 · Disputas asignadas al Verificador: los certificados sospechosos y los reportes de decisiones (S3) que debe
+// revisar, de la más antigua a la más reciente.
 class DisputesView extends StatelessWidget {
   const DisputesView({super.key});
 
@@ -106,7 +107,9 @@ class _DisputeTile extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final l10n = context.l10n;
     final outcome = dispute.outcomeLabel;
-    final upheld = dispute.outcome == 'Upheld';
+    // Favorable: el certificado quedó verificado o el reporte se desestimó
+    final upheld = dispute.outcome == Dispute.upheld || dispute.outcome == Dispute.dismissed;
+    final report = dispute.isUserReport;
     // Toda la tarjeta se anuncia como un botón que abre el certificado en revisión
     return MergeSemantics(
       child: Semantics(
@@ -125,7 +128,12 @@ class _DisputeTile extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text('${dispute.sourceLabel} #${dispute.sourceReferenceId}', style: text.titleSmall),
+                        child: Text(
+                          report
+                              ? l10n.reportOnCase(dispute.caseCode)
+                              : '${dispute.sourceLabel} #${dispute.sourceReferenceId}',
+                          style: text.titleSmall,
+                        ),
                       ),
                       if (outcome != null)
                         StatusChip(
@@ -151,7 +159,10 @@ class _DisputeTile extends StatelessWidget {
                     style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
                   ),
                   const SizedBox(height: 12),
-                  Text(l10n.whySuspicious, style: text.labelMedium?.copyWith(color: AppColors.textSecondary)),
+                  Text(
+                    report ? l10n.studentReason : l10n.whySuspicious,
+                    style: text.labelMedium?.copyWith(color: AppColors.textSecondary),
+                  ),
                   const SizedBox(height: 4),
                   for (final reason in dispute.reasons)
                     Padding(
