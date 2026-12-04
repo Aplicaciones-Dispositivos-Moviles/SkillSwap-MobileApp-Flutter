@@ -63,7 +63,9 @@ class _DemonstrationReviewViewState extends State<DemonstrationReviewView> {
       listener: (context, state) async {
         final video = state.video;
         if (video != null) {
-          final opened = await launchUrl(Uri.parse(video.url), mode: LaunchMode.externalApplication);
+          // Sin una app que abra el enlace, launchUrl devuelve false o lanza una excepción
+          final opened = await launchUrl(Uri.parse(video.url), mode: LaunchMode.externalApplication)
+              .catchError((Object _) => false);
           if (!opened && context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.demonstrationVideoError)));
           }
