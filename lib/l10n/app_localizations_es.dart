@@ -1208,6 +1208,137 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get verifierReinstateError => 'No se pudo reactivar al Verificador';
+
+  @override
+  String get openNotification => 'Abrir';
+
+  @override
+  String get finalDemonstrations => 'Demostraciones finales';
+
+  @override
+  String toReviewCount(int count) {
+    return '$count por revisar';
+  }
+
+  @override
+  String get videoToReview => 'Video por revisar';
+
+  @override
+  String get waitingVideo => 'Esperando el video';
+
+  @override
+  String get openDemonstrationHint => 'abrir la demostración final';
+
+  @override
+  String get finalDemonstrationTitle => 'Demostración final';
+
+  @override
+  String get modalityAdvancedProject => 'Proyecto avanzado';
+
+  @override
+  String get modalitySupervisedExam => 'Examen supervisado';
+
+  @override
+  String scheduledFor(String date) {
+    return 'Programada para el $date';
+  }
+
+  @override
+  String get demonstrationVideoTitle => 'Video del Estudiante';
+
+  @override
+  String videoSubmittedOn(String date) {
+    return 'Enviado el $date';
+  }
+
+  @override
+  String get demonstrationNoVideoYet =>
+      'El Estudiante todavía no envía el video.';
+
+  @override
+  String get watchVideo => 'Ver video';
+
+  @override
+  String get demonstrationWaitingVideo =>
+      'Podrás calificarla cuando el Estudiante envíe el video.';
+
+  @override
+  String get demonstrationScoreTitle => 'Calificación';
+
+  @override
+  String get demonstrationScoreLabel => 'Nota (0 a 100)';
+
+  @override
+  String demonstrationPassingHint(int score) {
+    return 'Con $score o más se aprueba la demostración';
+  }
+
+  @override
+  String get demonstrationWillApprove =>
+      'Con esta nota la demostración se aprueba';
+
+  @override
+  String get demonstrationWillReject =>
+      'Con esta nota la demostración se rechaza: explica el motivo en el comentario';
+
+  @override
+  String get demonstrationFeedbackHint => 'Qué hizo bien y qué debe mejorar';
+
+  @override
+  String get demonstrationSubmitReview => 'Enviar calificación';
+
+  @override
+  String demonstrationReviewQuestion(int score) {
+    return '¿Enviar la nota $score?';
+  }
+
+  @override
+  String get demonstrationApproveWarning =>
+      'La demostración quedará aprobada. Después no podrás cambiar la nota.';
+
+  @override
+  String get demonstrationRejectWarning =>
+      'La demostración quedará rechazada. Después no podrás cambiar la nota.';
+
+  @override
+  String get demonstrationApproved => 'Demostración aprobada';
+
+  @override
+  String get demonstrationRejected => 'Demostración rechazada';
+
+  @override
+  String get demonstrationReviewRecorded =>
+      'Tu calificación quedó registrada y el Estudiante podrá verla.';
+
+  @override
+  String demonstrationScoreValue(int score) {
+    return 'Nota: $score/100';
+  }
+
+  @override
+  String get demonstrationScoreInvalid => 'Ingresa una nota de 0 a 100.';
+
+  @override
+  String get demonstrationFeedbackRequired =>
+      'Agrega un comentario que explique por qué rechazas la demostración.';
+
+  @override
+  String get demonstrationFeedbackTooLong =>
+      'El comentario puede tener hasta 1000 caracteres.';
+
+  @override
+  String get demonstrationsLoadError =>
+      'No se pudieron cargar tus demostraciones finales';
+
+  @override
+  String get demonstrationVideoError => 'No se pudo abrir el video';
+
+  @override
+  String get demonstrationReviewError => 'No se pudo enviar la calificación';
+
+  @override
+  String get demonstrationAlreadyReviewed =>
+      'Esta demostración ya fue calificada';
 }
 
 /// The translations for Spanish Castilian, as used in Latin America and the Caribbean (`es_419`).
@@ -2413,4 +2544,135 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get verifierReinstateError => 'No se pudo reactivar al Verificador';
+
+  @override
+  String get openNotification => 'Abrir';
+
+  @override
+  String get finalDemonstrations => 'Demostraciones finales';
+
+  @override
+  String toReviewCount(int count) {
+    return '$count por revisar';
+  }
+
+  @override
+  String get videoToReview => 'Video por revisar';
+
+  @override
+  String get waitingVideo => 'Esperando el video';
+
+  @override
+  String get openDemonstrationHint => 'abrir la demostración final';
+
+  @override
+  String get finalDemonstrationTitle => 'Demostración final';
+
+  @override
+  String get modalityAdvancedProject => 'Proyecto avanzado';
+
+  @override
+  String get modalitySupervisedExam => 'Examen supervisado';
+
+  @override
+  String scheduledFor(String date) {
+    return 'Programada para el $date';
+  }
+
+  @override
+  String get demonstrationVideoTitle => 'Video del Estudiante';
+
+  @override
+  String videoSubmittedOn(String date) {
+    return 'Enviado el $date';
+  }
+
+  @override
+  String get demonstrationNoVideoYet =>
+      'El Estudiante todavía no envía el video.';
+
+  @override
+  String get watchVideo => 'Ver video';
+
+  @override
+  String get demonstrationWaitingVideo =>
+      'Podrás calificarla cuando el Estudiante envíe el video.';
+
+  @override
+  String get demonstrationScoreTitle => 'Calificación';
+
+  @override
+  String get demonstrationScoreLabel => 'Nota (0 a 100)';
+
+  @override
+  String demonstrationPassingHint(int score) {
+    return 'Con $score o más se aprueba la demostración';
+  }
+
+  @override
+  String get demonstrationWillApprove =>
+      'Con esta nota la demostración se aprueba';
+
+  @override
+  String get demonstrationWillReject =>
+      'Con esta nota la demostración se rechaza: explica el motivo en el comentario';
+
+  @override
+  String get demonstrationFeedbackHint => 'Qué hizo bien y qué debe mejorar';
+
+  @override
+  String get demonstrationSubmitReview => 'Enviar calificación';
+
+  @override
+  String demonstrationReviewQuestion(int score) {
+    return '¿Enviar la nota $score?';
+  }
+
+  @override
+  String get demonstrationApproveWarning =>
+      'La demostración quedará aprobada. Después no podrás cambiar la nota.';
+
+  @override
+  String get demonstrationRejectWarning =>
+      'La demostración quedará rechazada. Después no podrás cambiar la nota.';
+
+  @override
+  String get demonstrationApproved => 'Demostración aprobada';
+
+  @override
+  String get demonstrationRejected => 'Demostración rechazada';
+
+  @override
+  String get demonstrationReviewRecorded =>
+      'Tu calificación quedó registrada y el Estudiante podrá verla.';
+
+  @override
+  String demonstrationScoreValue(int score) {
+    return 'Nota: $score/100';
+  }
+
+  @override
+  String get demonstrationScoreInvalid => 'Ingresa una nota de 0 a 100.';
+
+  @override
+  String get demonstrationFeedbackRequired =>
+      'Agrega un comentario que explique por qué rechazas la demostración.';
+
+  @override
+  String get demonstrationFeedbackTooLong =>
+      'El comentario puede tener hasta 1000 caracteres.';
+
+  @override
+  String get demonstrationsLoadError =>
+      'No se pudieron cargar tus demostraciones finales';
+
+  @override
+  String get demonstrationVideoError => 'No se pudo abrir el video';
+
+  @override
+  String get demonstrationReviewError => 'No se pudo enviar la calificación';
+
+  @override
+  String get demonstrationAlreadyReviewed =>
+      'Esta demostración ya fue calificada';
 }

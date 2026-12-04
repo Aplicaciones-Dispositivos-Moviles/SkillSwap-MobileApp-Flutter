@@ -2090,6 +2090,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not reinstate the Verifier'**
   String get verifierReinstateError;
+
+  /// No description provided for @openNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openNotification;
+
+  /// No description provided for @finalDemonstrations.
+  ///
+  /// In en, this message translates to:
+  /// **'Final demonstrations'**
+  String get finalDemonstrations;
+
+  /// No description provided for @toReviewCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to review'**
+  String toReviewCount(int count);
+
+  /// No description provided for @videoToReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Video to review'**
+  String get videoToReview;
+
+  /// No description provided for @waitingVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the video'**
+  String get waitingVideo;
+
+  /// No description provided for @openDemonstrationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'open the final demonstration'**
+  String get openDemonstrationHint;
+
+  /// No description provided for @finalDemonstrationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Final demonstration'**
+  String get finalDemonstrationTitle;
+
+  /// No description provided for @modalityAdvancedProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced project'**
+  String get modalityAdvancedProject;
+
+  /// No description provided for @modalitySupervisedExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Supervised exam'**
+  String get modalitySupervisedExam;
+
+  /// No description provided for @scheduledFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled for {date}'**
+  String scheduledFor(String date);
+
+  /// No description provided for @demonstrationVideoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Student\'s video'**
+  String get demonstrationVideoTitle;
+
+  /// No description provided for @videoSubmittedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted on {date}'**
+  String videoSubmittedOn(String date);
+
+  /// No description provided for @demonstrationNoVideoYet.
+  ///
+  /// In en, this message translates to:
+  /// **'The Student has not submitted the video yet.'**
+  String get demonstrationNoVideoYet;
+
+  /// No description provided for @watchVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch video'**
+  String get watchVideo;
+
+  /// No description provided for @demonstrationWaitingVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'You can score it once the Student submits the video.'**
+  String get demonstrationWaitingVideo;
+
+  /// No description provided for @demonstrationScoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Score'**
+  String get demonstrationScoreTitle;
+
+  /// No description provided for @demonstrationScoreLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Score (0 to 100)'**
+  String get demonstrationScoreLabel;
+
+  /// No description provided for @demonstrationPassingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{score} or more approves the demonstration'**
+  String demonstrationPassingHint(int score);
+
+  /// No description provided for @demonstrationWillApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'With this score the demonstration is approved'**
+  String get demonstrationWillApprove;
+
+  /// No description provided for @demonstrationWillReject.
+  ///
+  /// In en, this message translates to:
+  /// **'With this score the demonstration is rejected: explain why in the comment'**
+  String get demonstrationWillReject;
+
+  /// No description provided for @demonstrationFeedbackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What they did well and what they should improve'**
+  String get demonstrationFeedbackHint;
+
+  /// No description provided for @demonstrationSubmitReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit score'**
+  String get demonstrationSubmitReview;
+
+  /// No description provided for @demonstrationReviewQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit a score of {score}?'**
+  String demonstrationReviewQuestion(int score);
+
+  /// No description provided for @demonstrationApproveWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The demonstration will be approved. You cannot change the score afterwards.'**
+  String get demonstrationApproveWarning;
+
+  /// No description provided for @demonstrationRejectWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The demonstration will be rejected. You cannot change the score afterwards.'**
+  String get demonstrationRejectWarning;
+
+  /// No description provided for @demonstrationApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Demonstration approved'**
+  String get demonstrationApproved;
+
+  /// No description provided for @demonstrationRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Demonstration rejected'**
+  String get demonstrationRejected;
+
+  /// No description provided for @demonstrationReviewRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your score was recorded and the Student will see it.'**
+  String get demonstrationReviewRecorded;
+
+  /// No description provided for @demonstrationScoreValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Score: {score}/100'**
+  String demonstrationScoreValue(int score);
+
+  /// No description provided for @demonstrationScoreInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a score from 0 to 100.'**
+  String get demonstrationScoreInvalid;
+
+  /// No description provided for @demonstrationFeedbackRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a comment to explain why you reject the demonstration.'**
+  String get demonstrationFeedbackRequired;
+
+  /// No description provided for @demonstrationFeedbackTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The comment can have up to 1000 characters.'**
+  String get demonstrationFeedbackTooLong;
+
+  /// No description provided for @demonstrationsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your final demonstrations'**
+  String get demonstrationsLoadError;
+
+  /// No description provided for @demonstrationVideoError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the video'**
+  String get demonstrationVideoError;
+
+  /// No description provided for @demonstrationReviewError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not submit the score'**
+  String get demonstrationReviewError;
+
+  /// No description provided for @demonstrationAlreadyReviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'This demonstration was already scored'**
+  String get demonstrationAlreadyReviewed;
 }
 
 class _AppLocalizationsDelegate

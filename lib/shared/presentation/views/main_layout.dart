@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../assessment/application/bloc/cases_bloc.dart';
+import '../../../assessment/application/bloc/final_demonstrations_bloc.dart';
 import '../../../assessment/presentation/views/cases_view.dart';
 import '../../../l10n/l10n.dart';
 import '../../../recognition/application/bloc/wallet_bloc.dart';
@@ -28,6 +29,9 @@ class _MainLayoutState extends State<MainLayout> {
     return MultiBlocProvider(
       providers: [
         BlocProvider<CasesBloc>(create: (_) => getIt<CasesBloc>()..add(const CasesRequested())),
+        BlocProvider<FinalDemonstrationsBloc>(
+          create: (_) => getIt<FinalDemonstrationsBloc>()..add(const FinalDemonstrationsRequested()),
+        ),
         BlocProvider<WalletBloc>(create: (_) => getIt<WalletBloc>()..add(const WalletRequested())),
         BlocProvider<MetricsBloc>(create: (_) => getIt<MetricsBloc>()..add(const MetricsRequested())),
       ],
