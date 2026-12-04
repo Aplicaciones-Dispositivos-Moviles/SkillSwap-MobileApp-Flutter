@@ -25,9 +25,16 @@ class RubricCriterion {
   const RubricCriterion(this.name, this.description);
 }
 
-// Criterios según lo que el Estudiante entregó para revisión
-List<RubricCriterion> rubricFor({required bool miniProject}) {
+// Criterios según lo que el Estudiante entregó para revisión; un certificado (S4) se califica por su autenticidad
+// y por si cubre la habilidad del nodo.
+List<RubricCriterion> rubricFor({required bool miniProject, bool certificate = false}) {
   final l10n = L10n.current;
+  if (certificate) {
+    return [
+      RubricCriterion(l10n.criterionAuthenticity, l10n.criterionAuthenticityHint),
+      RubricCriterion(l10n.criterionSkillMatch, l10n.criterionSkillMatchHint),
+    ];
+  }
   return miniProject
       ? [
           RubricCriterion(l10n.criterionFunctionality, l10n.criterionFunctionalityHint),

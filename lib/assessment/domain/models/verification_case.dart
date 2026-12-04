@@ -8,11 +8,11 @@ class VerificationCase {
   final int? submissionId;
   final int pathNodeId;
   final String skillTag;
-  final String caseType; // Quiz | MiniProject
+  final String caseType; // Quiz | MiniProject | Certificate (S4: certificado de riesgo medio)
   final String status; // Pending | Assigned | Resolved
   final String? decision; // Approved | Rejected
   final String? rubricNotes;
-  final String? evidenceUrl;
+  final String? evidenceUrl; // en un caso de certificado, el archivo del certificado
   final int appealCount;
   final DateTime? openedAt;
   final DateTime? reviewDueAt;
@@ -54,11 +54,14 @@ class VerificationCase {
 
   bool get isResolved => status == 'Resolved';
   bool get isMiniProject => caseType == 'MiniProject';
+  bool get isCertificate => caseType == 'Certificate';
   bool get isAppeal => appealCount > 0;
   String get code => 'SK-$id';
   String get typeLabel => isMiniProject
       ? L10n.current.caseTypeMiniProject
-      : (isAppeal ? L10n.current.caseTypeAppeal : L10n.current.caseTypeFailedQuiz);
+      : isCertificate
+          ? L10n.current.caseTypeCertificate
+          : (isAppeal ? L10n.current.caseTypeAppeal : L10n.current.caseTypeFailedQuiz);
 }
 
 // AssessmentAttemptResource dentro del detalle del caso (null si lo abrió un miniproyecto)

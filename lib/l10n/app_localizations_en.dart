@@ -149,13 +149,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notVerifierTitle => 'You are not a Verifier yet';
-
-  @override
-  String get notVerifierMessage =>
-      'Complete a node of your path in the Student app and become a Verifier for that skill to receive cases.';
-
-  @override
   String get checkAgain => 'Check again';
 
   @override
@@ -600,7 +593,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get disputesIntro =>
-      'Suspicious certificates you have to decide on. The review is blind: you do not see who owns the certificate.';
+      'Suspicious certificates and reported decisions you have to decide on. The review is blind: you do not see who the Student is.';
 
   @override
   String get filterPending => 'Pending';
@@ -634,7 +627,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get yourObservations => 'Your observations';
 
   @override
-  String get openDisputeHint => 'open the certificate under review';
+  String get openDisputeHint => 'open the dispute';
 
   @override
   String get sourceSuspiciousCertificate => 'Suspicious certificate';
@@ -1355,4 +1348,137 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pauseVideo => 'Pause';
+
+  @override
+  String skillsSummary(String first, int count) {
+    return '$first · +$count more';
+  }
+
+  @override
+  String get accountMenu => 'Account';
+
+  @override
+  String get creditsNote =>
+      'SkillCredits can\'t be bought or transferred: you earn them by resolving cases.';
+
+  @override
+  String get seeAll => 'See all';
+
+  @override
+  String rankTitle(String rank) {
+    return '$rank rank';
+  }
+
+  @override
+  String moreSkills(int count) {
+    return ' · +$count more';
+  }
+
+  @override
+  String get sourceUserReport => 'Student report';
+
+  @override
+  String reportOnCase(String code) {
+    return 'Report on case $code';
+  }
+
+  @override
+  String get reportIntro =>
+      'A Student reported a Verifier\'s decision. Check the case and decide whether it deserves a sanction.';
+
+  @override
+  String get reportedCase => 'Reported case';
+
+  @override
+  String get reportedDecisionLabel => 'Reported decision';
+
+  @override
+  String get reportedNotesLabel => 'Verifier\'s notes';
+
+  @override
+  String get noReportedNotes => 'The Verifier left no notes.';
+
+  @override
+  String get studentReason => 'Student\'s reason';
+
+  @override
+  String get dismissReport => 'Dismiss';
+
+  @override
+  String get sanctionVerifier => 'Sanction';
+
+  @override
+  String get dismissReportQuestion => 'Dismiss the report?';
+
+  @override
+  String get dismissReportWarning =>
+      'The report is closed and the Verifier keeps their reliability. Write your observations.';
+
+  @override
+  String get sanctionVerifierQuestion => 'Sanction the Verifier?';
+
+  @override
+  String get sanctionVerifierWarning =>
+      'The Verifier who decided the case loses 25 reliability points. This cannot be undone. Write your observations.';
+
+  @override
+  String get sanctionHint =>
+      'Sanctioning subtracts 25 reliability points from the Verifier.';
+
+  @override
+  String get outcomeDismissed => 'Report dismissed';
+
+  @override
+  String get outcomeSanctioned => 'Verifier sanctioned';
+
+  @override
+  String get caseTypeCertificate => 'Certificate to review';
+
+  @override
+  String get certificateCaseHint =>
+      'The Student linked this certificate to a node. Approve it if it is authentic and covers the skill.';
+
+  @override
+  String get criterionAuthenticity => 'Authenticity';
+
+  @override
+  String get criterionAuthenticityHint =>
+      'The file is readable, unaltered and matches the official verification, if there is one.';
+
+  @override
+  String get criterionSkillMatch => 'Covers the skill';
+
+  @override
+  String get criterionSkillMatchHint =>
+      'The course of the certificate covers the skill of this node.';
+
+  @override
+  String get approveCertificateCaseWarning =>
+      'The certificate will be verified and the Student\'s node will be completed.';
+
+  @override
+  String get rejectCertificateCaseWarning =>
+      'The certificate will be rejected. The Student will see your rubric notes.';
+
+  @override
+  String get becomeVerifierTitle => 'How to become a Verifier';
+
+  @override
+  String get becomeVerifierIntro =>
+      'You are not a Verifier yet. This is how you become one:';
+
+  @override
+  String get becomeVerifierStepPath =>
+      'Complete your learning path in the Student app.';
+
+  @override
+  String get becomeVerifierStepDemonstration =>
+      'Pass the final demonstration with a score of 70 or more.';
+
+  @override
+  String get becomeVerifierStepEnabled =>
+      'You are then enabled as a Verifier in every skill of that path.';
+
+  @override
+  String get becomeVerifierNoExam => 'There is no entry exam.';
 }

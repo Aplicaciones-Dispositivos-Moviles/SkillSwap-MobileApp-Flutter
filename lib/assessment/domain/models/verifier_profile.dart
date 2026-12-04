@@ -8,6 +8,7 @@ class VerifierProfile {
   final double rating;
   final int reviewCount;
   final bool suspended;
+  final bool founder; // S2 · fundador sembrado en la base; un backend anterior no lo manda
 
   const VerifierProfile({
     required this.id,
@@ -18,6 +19,7 @@ class VerifierProfile {
     required this.rating,
     required this.reviewCount,
     required this.suspended,
+    this.founder = false,
   });
 
   factory VerifierProfile.fromJson(Map<String, dynamic> json) => VerifierProfile(
@@ -29,5 +31,6 @@ class VerifierProfile {
         rating: (json['rating'] as num? ?? 0).toDouble(),
         reviewCount: (json['reviewCount'] as num? ?? 0).toInt(),
         suspended: (json['suspended'] ?? false) as bool,
+        founder: (json['founder'] ?? false) as bool,
       );
 }

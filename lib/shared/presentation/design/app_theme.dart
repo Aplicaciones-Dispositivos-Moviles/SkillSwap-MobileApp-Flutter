@@ -11,6 +11,10 @@ class AppTheme {
       primaryContainer: AppColors.primaryContainer,
       onPrimaryContainer: AppColors.primaryDark,
       secondary: AppColors.primaryDark,
+      // Selected segments, chips and tabs: light indigo with dark indigo text. Without these, Material uses the
+      // dark secondary as their background and the black label becomes unreadable.
+      secondaryContainer: AppColors.primaryContainer,
+      onSecondaryContainer: AppColors.primaryDark,
       surface: Colors.white,
       onSurface: AppColors.textPrimary,
       onSurfaceVariant: AppColors.textSecondary,
@@ -65,6 +69,25 @@ class AppTheme {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           side: const BorderSide(color: AppColors.neutralBorder),
           textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, fontFamily: 'Inter'),
+        ),
+      ),
+      // Bottom bar of the mock-ups: the selected tab is a light indigo pill with the icon and the label in primary
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: AppColors.primaryContainer,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected) ? AppColors.primary : AppColors.textSecondary,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 12,
+            fontWeight: states.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w500,
+            color: states.contains(WidgetState.selected) ? AppColors.primary : AppColors.textSecondary,
+          ),
         ),
       ),
       cardTheme: CardThemeData(

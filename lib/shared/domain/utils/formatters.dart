@@ -1,9 +1,13 @@
 // Formatos de texto compartidos por las pantallas, en el idioma de la app (en_US o es_419).
 
 import '../../../l10n/l10n.dart';
+import 'skill_catalog.dart';
 
-// "python-data-science" -> "Python data science". Los casos solo traen el tag de la habilidad.
+// The name of the skill as the backend catalog writes it ("oop" -> "Object-oriented programming"). A tag outside the
+// catalog is made readable: "python-data-science" -> "Python data science".
 String skillLabel(String tag) {
+  final known = skillCatalogNames[tag];
+  if (known != null) return known;
   final words = tag.replaceAll('_', '-').split('-').where((w) => w.isNotEmpty).toList();
   if (words.isEmpty) return tag;
   final text = words.join(' ');
@@ -45,3 +49,18 @@ String shortDay(DateTime? date) => date == null ? '—' : _day(date);
 String isoDay(DateTime date) => '${date.year}-${_two(date.month)}-${_two(date.day)}';
 
 DateTime? parseDate(dynamic value) => value is String ? DateTime.tryParse(value) : null;
+
+// One line for a list of skills: the first one and how many more ("Object-oriented programming · +2 more").
+String skillsSummary(List<String> tags) {
+  if (tags.isEmpty) return '';
+  final first = skillLabel(tags.first);
+  return tags.length == 1 ? first : L10n.current.skillsSummary(first, tags.length - 1);
+}
+
+// Up to two initials for the avatar: "Rodrigo Castillo" -> "RC", "victest" -> "VI".
+String initialsOf(String name) {
+  final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  if (words.isEmpty) return '?';
+  if (words.length == 1) return words.first.substring(0, words.first.length < 2 ? 1 : 2).toUpperCase();
+  return (words.first[0] + words[1][0]).toUpperCase();
+}
