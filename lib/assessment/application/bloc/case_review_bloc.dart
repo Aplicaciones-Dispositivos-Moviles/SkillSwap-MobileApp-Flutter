@@ -1,5 +1,6 @@
 import 'package:bloc/bloc.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/infrastructure/network/api_exception.dart';
 import '../../domain/models/verification_case.dart';
 import '../../domain/repositories/verification_case_repository.dart';
@@ -21,7 +22,7 @@ class CaseReviewBloc extends Bloc<CaseReviewEvent, CaseReviewState> {
     try {
       emit(CaseReviewLoaded(await caseRepository.getCaseDetail(event.caseId)));
     } catch (e) {
-      emit(CaseReviewError(ApiException.from(e, 'No se pudo abrir el caso').message));
+      emit(CaseReviewError(ApiException.from(e, L10n.current.caseOpenError).message));
     }
   }
 
@@ -29,7 +30,7 @@ class CaseReviewBloc extends Bloc<CaseReviewEvent, CaseReviewState> {
     final current = state;
     if (current is! CaseReviewLoaded || current.submitting) return;
     if (event.rubricNotes.trim().isEmpty) {
-      emit(CaseReviewLoaded(current.detail, error: 'Califica la rúbrica antes de decidir'));
+      emit(CaseReviewLoaded(current.detail, error: L10n.current.rateRubricFirst));
       return;
     }
     emit(CaseReviewLoaded(current.detail, submitting: true));
@@ -41,7 +42,7 @@ class CaseReviewBloc extends Bloc<CaseReviewEvent, CaseReviewState> {
       );
       emit(CaseResolved(current.detail, resolved));
     } catch (e) {
-      emit(CaseReviewLoaded(current.detail, error: ApiException.from(e, 'No se pudo registrar tu decisión').message));
+      emit(CaseReviewLoaded(current.detail, error: ApiException.from(e, L10n.current.decisionSubmitError).message));
     }
   }
 }

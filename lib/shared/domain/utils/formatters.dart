@@ -1,4 +1,6 @@
-// Formatos de texto compartidos por las pantallas.
+// Formatos de texto compartidos por las pantallas, en el idioma de la app (en_US o es_419).
+
+import '../../../l10n/l10n.dart';
 
 // "python-data-science" -> "Python data science". Los casos solo traen el tag de la habilidad.
 String skillLabel(String tag) {
@@ -8,36 +10,38 @@ String skillLabel(String tag) {
   return text[0].toUpperCase() + text.substring(1);
 }
 
-// Tiempo que falta para el plazo de revisión: "Vence en 6 h", "Vence en 2 días" o "Vencido".
+// Tiempo que falta para el plazo de revisión: "Due in 6 h" / "Vence en 6 h", "Due in 2 days" u "Overdue".
 String? dueLabel(DateTime? dueAt, {DateTime? now}) {
   if (dueAt == null) return null;
+  final l10n = L10n.current;
   final left = dueAt.difference(now ?? DateTime.now());
-  if (left.isNegative) return 'Vencido';
-  if (left.inHours < 1) return 'Vence en ${left.inMinutes} min';
-  if (left.inHours < 24) return 'Vence en ${left.inHours} h';
-  final days = left.inDays;
-  return days == 1 ? 'Vence en 1 día' : 'Vence en $days días';
+  if (left.isNegative) return l10n.dueOverdue;
+  if (left.inHours < 1) return l10n.dueInMinutes(left.inMinutes);
+  if (left.inHours < 24) return l10n.dueInHours(left.inHours);
+  return l10n.dueInDays(left.inDays);
 }
 
-// Fecha corta en hora local: 26/10/2026 18:40
+// El plazo ya pasó: el chip del caso se pinta en rojo
+bool isOverdue(DateTime? dueAt, {DateTime? now}) => dueAt != null && dueAt.isBefore(now ?? DateTime.now());
+
+String _two(int n) => n.toString().padLeft(2, '0');
+
+// Día, mes y año en el orden del idioma: 10/26/2026 (en_US) o 26/10/2026 (es_419)
+String _day(DateTime d) => L10n.current.localeName.startsWith('es')
+    ? '${_two(d.day)}/${_two(d.month)}/${d.year}'
+    : '${_two(d.month)}/${_two(d.day)}/${d.year}';
+
+// Fecha corta en hora local: 10/26/2026 18:40 (en_US) o 26/10/2026 18:40 (es_419)
 String shortDate(DateTime? date) {
   if (date == null) return '—';
   final d = date.toLocal();
-  String two(int n) => n.toString().padLeft(2, '0');
-  return '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}';
+  return '${_day(d)} ${_two(d.hour)}:${_two(d.minute)}';
 }
 
-// Fecha sin hora: 05/03/2026. Las fechas de emisión no traen hora.
-String shortDay(DateTime? date) {
-  if (date == null) return '—';
-  String two(int n) => n.toString().padLeft(2, '0');
-  return '${two(date.day)}/${two(date.month)}/${date.year}';
-}
+// Fecha sin hora: 03/05/2026 (en_US) o 05/03/2026 (es_419). Las fechas de emisión no traen hora.
+String shortDay(DateTime? date) => date == null ? '—' : _day(date);
 
 // yyyy-MM-dd para los parámetros from/to de las métricas
-String isoDay(DateTime date) {
-  String two(int n) => n.toString().padLeft(2, '0');
-  return '${date.year}-${two(date.month)}-${two(date.day)}';
-}
+String isoDay(DateTime date) => '${date.year}-${_two(date.month)}-${_two(date.day)}';
 
 DateTime? parseDate(dynamic value) => value is String ? DateTime.tryParse(value) : null;

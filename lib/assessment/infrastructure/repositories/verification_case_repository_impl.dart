@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/infrastructure/network/api_exception.dart';
 import '../../domain/models/reevaluation_candidate.dart';
 import '../../domain/models/review_deadline_policy.dart';
@@ -19,7 +20,7 @@ class VerificationCaseRepositoryImpl implements VerificationCaseRepository {
       return VerifierProfile.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) return null;
-      throw ApiException.from(e, 'No se pudo cargar tu perfil de Verificador');
+      throw ApiException.from(e, L10n.current.verifierProfileLoadError);
     }
   }
 
@@ -31,7 +32,7 @@ class VerificationCaseRepositoryImpl implements VerificationCaseRepository {
         for (final c in (response.data as List)) VerificationCase.fromJson(c as Map<String, dynamic>),
       ];
     } catch (e) {
-      throw ApiException.from(e, 'No se pudieron cargar tus casos');
+      throw ApiException.from(e, L10n.current.casesLoadError);
     }
   }
 
@@ -41,7 +42,7 @@ class VerificationCaseRepositoryImpl implements VerificationCaseRepository {
       final response = await dio.get('/api/v1/verification-cases/$caseId');
       return CaseDetail.fromJson(response.data as Map<String, dynamic>);
     } catch (e) {
-      throw ApiException.from(e, 'No se pudo abrir el caso');
+      throw ApiException.from(e, L10n.current.caseOpenError);
     }
   }
 
@@ -55,9 +56,9 @@ class VerificationCaseRepositoryImpl implements VerificationCaseRepository {
       return VerificationCase.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       if (e.response?.statusCode == 409) {
-        throw const ApiException('Este caso ya fue resuelto', status: 409);
+        throw ApiException(L10n.current.caseAlreadyResolved, status: 409);
       }
-      throw ApiException.from(e, 'No se pudo registrar tu decisión');
+      throw ApiException.from(e, L10n.current.decisionSubmitError);
     }
   }
 
@@ -67,7 +68,7 @@ class VerificationCaseRepositoryImpl implements VerificationCaseRepository {
       final response = await dio.patch('/api/v1/verifier-profiles/me/availability', data: {'available': available});
       return VerifierProfile.fromJson(response.data as Map<String, dynamic>);
     } catch (e) {
-      throw ApiException.from(e, 'No se pudo actualizar tu disponibilidad');
+      throw ApiException.from(e, L10n.current.availabilityUpdateError);
     }
   }
 
@@ -80,7 +81,7 @@ class VerificationCaseRepositoryImpl implements VerificationCaseRepository {
       );
       return VerifierProfile.fromJson(response.data as Map<String, dynamic>);
     } catch (e) {
-      throw ApiException.from(e, 'No se pudo suspender al Verificador');
+      throw ApiException.from(e, L10n.current.verifierSuspendError);
     }
   }
 
@@ -90,7 +91,7 @@ class VerificationCaseRepositoryImpl implements VerificationCaseRepository {
       final response = await dio.delete('/api/v1/verifier-profiles/$verifierUserId/suspension');
       return VerifierProfile.fromJson(response.data as Map<String, dynamic>);
     } catch (e) {
-      throw ApiException.from(e, 'No se pudo reactivar al Verificador');
+      throw ApiException.from(e, L10n.current.verifierReinstateError);
     }
   }
 
@@ -100,7 +101,7 @@ class VerificationCaseRepositoryImpl implements VerificationCaseRepository {
       final response = await dio.get('/api/v1/reevaluations/candidates', queryParameters: {'limit': limit});
       return [for (final c in (response.data as List)) ReevaluationCandidate.fromJson(c as Map<String, dynamic>)];
     } catch (e) {
-      throw ApiException.from(e, 'No se pudieron cargar los resultados');
+      throw ApiException.from(e, L10n.current.resultsLoadError);
     }
   }
 
@@ -116,7 +117,7 @@ class VerificationCaseRepositoryImpl implements VerificationCaseRepository {
         data: {'sourceType': sourceType, 'sourceId': sourceId, 'justification': justification},
       );
     } catch (e) {
-      throw ApiException.from(e, 'No se pudo ordenar la reevaluación');
+      throw ApiException.from(e, L10n.current.reevaluationOrderError);
     }
   }
 
@@ -126,7 +127,7 @@ class VerificationCaseRepositoryImpl implements VerificationCaseRepository {
       final response = await dio.get('/api/v1/review-deadline-policies');
       return [for (final p in (response.data as List)) ReviewDeadlinePolicy.fromJson(p as Map<String, dynamic>)];
     } catch (e) {
-      throw ApiException.from(e, 'No se pudo cargar el plazo de actividad');
+      throw ApiException.from(e, L10n.current.deadlineLoadError);
     }
   }
 
@@ -142,7 +143,7 @@ class VerificationCaseRepositoryImpl implements VerificationCaseRepository {
       );
       return [for (final p in (response.data as List)) ReviewDeadlinePolicy.fromJson(p as Map<String, dynamic>)];
     } catch (e) {
-      throw ApiException.from(e, 'No se pudo guardar el plazo de actividad');
+      throw ApiException.from(e, L10n.current.deadlineSaveError);
     }
   }
 }

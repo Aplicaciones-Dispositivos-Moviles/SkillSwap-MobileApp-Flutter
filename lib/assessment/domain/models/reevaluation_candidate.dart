@@ -1,3 +1,4 @@
+import '../../../l10n/l10n.dart';
 import '../../../shared/domain/utils/formatters.dart';
 
 // ReevaluationCandidateResource: un resultado aprobado que un Verificador senior puede mandar a reevaluar.
@@ -35,6 +36,6 @@ class ReevaluationCandidate {
   String get key => '$sourceType-$sourceId';
 
   String get kindLabel => sourceType == 'Case'
-      ? (caseType == 'MiniProject' ? 'Mini proyecto aprobado' : 'Quiz aprobado con revisión')
-      : 'Quiz aprobado';
+      ? (caseType == 'MiniProject' ? L10n.current.kindMiniProjectApproved : L10n.current.kindQuizApprovedWithReview)
+      : L10n.current.kindQuizApproved;
 }

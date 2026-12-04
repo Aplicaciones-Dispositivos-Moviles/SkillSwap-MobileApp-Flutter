@@ -1,16 +1,21 @@
 // Rúbrica con la que el Verificador califica un caso (mock-up 14 "Detalle del caso").
 // El backend recibe la decisión y las notas de la rúbrica como texto (máximo 2000 caracteres),
-// así que la app arma ese texto con el nivel de cada criterio y el comentario.
+// así que la app arma ese texto con el nivel de cada criterio y el comentario, en el idioma de la app.
+
+import '../../../l10n/l10n.dart';
 
 enum RubricLevel {
-  insufficient('Insuficiente'),
-  basic('Básico'),
-  good('Bueno'),
-  excellent('Excelente');
+  insufficient,
+  basic,
+  good,
+  excellent;
 
-  final String label;
-
-  const RubricLevel(this.label);
+  String get label => switch (this) {
+        RubricLevel.insufficient => L10n.current.rubricInsufficient,
+        RubricLevel.basic => L10n.current.rubricBasic,
+        RubricLevel.good => L10n.current.rubricGood,
+        RubricLevel.excellent => L10n.current.rubricExcellent,
+      };
 }
 
 class RubricCriterion {
@@ -21,18 +26,21 @@ class RubricCriterion {
 }
 
 // Criterios según lo que el Estudiante entregó para revisión
-List<RubricCriterion> rubricFor({required bool miniProject}) => miniProject
-    ? const [
-        RubricCriterion('Funcionamiento', 'El repositorio se ejecuta y resuelve el enunciado'),
-        RubricCriterion('Uso de la habilidad', 'Aplica correctamente las técnicas del nodo'),
-        RubricCriterion('Calidad del código', 'Código ordenado, legible y sin duplicación'),
-        RubricCriterion('Comunicación', 'README claro con los pasos y los hallazgos'),
-      ]
-    : const [
-        RubricCriterion('Dominio del sub-tema débil', 'Entiende el tema donde más falló'),
-        RubricCriterion('Comprensión conceptual', 'Explica por qué su respuesta es o no correcta'),
-        RubricCriterion('Aplicación práctica', 'Puede aplicar la habilidad en un caso real'),
-      ];
+List<RubricCriterion> rubricFor({required bool miniProject}) {
+  final l10n = L10n.current;
+  return miniProject
+      ? [
+          RubricCriterion(l10n.criterionFunctionality, l10n.criterionFunctionalityHint),
+          RubricCriterion(l10n.criterionSkillUse, l10n.criterionSkillUseHint),
+          RubricCriterion(l10n.criterionCodeQuality, l10n.criterionCodeQualityHint),
+          RubricCriterion(l10n.criterionCommunication, l10n.criterionCommunicationHint),
+        ]
+      : [
+          RubricCriterion(l10n.criterionWeakSubTopic, l10n.criterionWeakSubTopicHint),
+          RubricCriterion(l10n.criterionConceptual, l10n.criterionConceptualHint),
+          RubricCriterion(l10n.criterionPractical, l10n.criterionPracticalHint),
+        ];
+}
 
 const rubricNotesMaxLength = 2000;
 
@@ -43,7 +51,7 @@ String buildRubricNotes(List<RubricCriterion> criteria, Map<String, RubricLevel>
       if (levels[c.name] != null) '${c.name}: ${levels[c.name]!.label}',
   ];
   final trimmed = comment.trim();
-  if (trimmed.isNotEmpty) lines.add('Comentario: $trimmed');
+  if (trimmed.isNotEmpty) lines.add(L10n.current.rubricNotesComment(trimmed));
   final notes = lines.join('\n');
   return notes.length <= rubricNotesMaxLength ? notes : notes.substring(0, rubricNotesMaxLength);
 }

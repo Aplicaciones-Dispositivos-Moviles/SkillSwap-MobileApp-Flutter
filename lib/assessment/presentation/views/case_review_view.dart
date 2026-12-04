@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/domain/utils/formatters.dart';
+import '../../../shared/presentation/components/loading_view.dart';
 import '../../../shared/presentation/components/message_view.dart';
 import '../../../shared/presentation/components/status_chip.dart';
 import '../../../shared/presentation/design/app_colors.dart';
@@ -29,18 +31,15 @@ class _CaseReviewViewState extends State<CaseReviewView> {
   }
 
   Future<void> _decide(List<RubricCriterion> criteria, {required bool approve}) async {
+    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(approve ? '¿Aprobar este caso?' : '¿Rechazar este caso?'),
-        content: Text(
-          approve
-              ? 'El nodo del Estudiante quedará completado.'
-              : 'El Estudiante verá tus notas de la rúbrica y podrá apelar una vez.',
-        ),
+        title: Text(approve ? l10n.approveCaseQuestion : l10n.rejectCaseQuestion),
+        content: Text(approve ? l10n.approveCaseWarning : l10n.rejectCaseWarning),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(approve ? 'Aprobar' : 'Rechazar')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.cancel)),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(approve ? l10n.approve : l10n.reject)),
         ],
       ),
     );
@@ -52,6 +51,7 @@ class _CaseReviewViewState extends State<CaseReviewView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return BlocConsumer<CaseReviewBloc, CaseReviewState>(
       listener: (context, state) async {
         if (state is CaseReviewLoaded && state.error != null) {
@@ -67,9 +67,9 @@ class _CaseReviewViewState extends State<CaseReviewView> {
                 color: approved ? AppColors.success : AppColors.error,
                 size: 40,
               ),
-              title: Text(approved ? 'Caso aprobado' : 'Caso rechazado'),
-              content: const Text('Registramos tu decisión. Los SkillCredits del caso se acreditan en tu billetera.'),
-              actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Entendido'))],
+              title: Text(approved ? l10n.caseApproved : l10n.caseRejected),
+              content: Text(l10n.caseDecisionRecorded),
+              actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(l10n.gotIt))],
             ),
           );
           if (context.mounted) Navigator.of(context).pop(true);
@@ -77,10 +77,10 @@ class _CaseReviewViewState extends State<CaseReviewView> {
       },
       builder: (context, state) {
         return switch (state) {
-          CaseReviewLoading() => const Scaffold(body: Center(child: CircularProgressIndicator())),
+          CaseReviewLoading() => const Scaffold(body: LoadingView()),
           CaseReviewError(:final message) => Scaffold(
               appBar: AppBar(),
-              body: MessageView(icon: Icons.error_outline, title: 'No se pudo abrir el caso', message: message),
+              body: MessageView(icon: Icons.error_outline, title: l10n.caseOpenError, message: message),
             ),
           CaseReviewLoaded(:final detail, :final submitting) => _content(context, detail, submitting: submitting),
           CaseResolved(:final detail) => _content(context, detail, submitting: true),
@@ -91,6 +91,7 @@ class _CaseReviewViewState extends State<CaseReviewView> {
 
   Widget _content(BuildContext context, CaseDetail detail, {required bool submitting}) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final item = detail.verificationCase;
     final criteria = rubricFor(miniProject: item.isMiniProject);
     final rated = criteria.where((c) => _levels[c.name] != null).length;
@@ -99,7 +100,7 @@ class _CaseReviewViewState extends State<CaseReviewView> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Caso ${item.code}'),
+        title: Text(l10n.caseTitle(item.code)),
         actions: [
           if (due != null)
             Padding(
@@ -111,17 +112,17 @@ class _CaseReviewViewState extends State<CaseReviewView> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
         children: [
-          Text(skillLabel(item.skillTag), style: text.headlineSmall),
+          Semantics(header: true, child: Text(skillLabel(item.skillTag), style: text.headlineSmall)),
           const SizedBox(height: 4),
           Text(
-            '${item.typeLabel} · ${skillLabel(item.skillTag)}${item.isAppeal ? ' · Apelado por el Estudiante' : ''}',
+            [item.typeLabel, skillLabel(item.skillTag), if (item.isAppeal) l10n.appealedByStudent].join(' · '),
             style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 20),
           _EvidenceCard(item: item, attempt: detail.attempt),
           if (detail.failedQuestions.isNotEmpty) ...[
             const SizedBox(height: 24),
-            Text('Preguntas que falló', style: text.titleMedium),
+            Semantics(header: true, child: Text(l10n.failedQuestions, style: text.titleMedium)),
             const SizedBox(height: 8),
             for (final q in detail.failedQuestions) _FailedQuestionTile(q),
           ],
@@ -131,9 +132,9 @@ class _CaseReviewViewState extends State<CaseReviewView> {
           else ...[
             Row(
               children: [
-                Expanded(child: Text('Rúbrica de evaluación', style: text.titleMedium)),
+                Expanded(child: Semantics(header: true, child: Text(l10n.evaluationRubric, style: text.titleMedium))),
                 Text(
-                  '$rated de ${criteria.length} calificados',
+                  l10n.ratedCount(rated, criteria.length),
                   style: text.bodySmall?.copyWith(
                     color: rated == criteria.length ? AppColors.success : AppColors.textSecondary,
                     fontWeight: FontWeight.w600,
@@ -150,15 +151,23 @@ class _CaseReviewViewState extends State<CaseReviewView> {
                 onChanged: (level) => setState(() => _levels[c.name] = level),
               ),
             const SizedBox(height: 8),
-            Text('Comentario para el Estudiante', style: text.titleSmall),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _comment,
-              enabled: !submitting,
-              minLines: 3,
-              maxLines: 6,
-              maxLength: 600,
-              decoration: const InputDecoration(hintText: 'Qué hizo bien y qué debe reforzar'),
+            // El rótulo y el campo del comentario se leen juntos
+            MergeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(l10n.commentForStudent, style: text.titleSmall),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _comment,
+                    enabled: !submitting,
+                    minLines: 3,
+                    maxLines: 6,
+                    maxLength: 600,
+                    decoration: InputDecoration(hintText: l10n.commentHint),
+                  ),
+                ],
+              ),
             ),
           ],
         ],
@@ -174,11 +183,12 @@ class _CaseReviewViewState extends State<CaseReviewView> {
                     if (rated == criteria.length)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          suggestsApproval(_levels)
-                              ? 'Según la rúbrica, el caso cumple para aprobarse.'
-                              : 'Según la rúbrica, hay criterios por debajo de lo esperado.',
-                          style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            suggestsApproval(_levels) ? l10n.rubricSuggestsApproval : l10n.rubricSuggestsRejection,
+                            style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
+                          ),
                         ),
                       ),
                     Row(
@@ -190,14 +200,14 @@ class _CaseReviewViewState extends State<CaseReviewView> {
                               side: const BorderSide(color: AppColors.error),
                             ),
                             onPressed: canDecide ? () => _decide(criteria, approve: false) : null,
-                            child: const Text('Rechazar'),
+                            child: Text(l10n.reject),
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: FilledButton(
                             onPressed: canDecide ? () => _decide(criteria, approve: true) : null,
-                            child: Text(submitting ? 'Enviando…' : 'Aprobar caso'),
+                            child: Text(submitting ? l10n.sending : l10n.approveCase),
                           ),
                         ),
                       ],
@@ -220,33 +230,48 @@ class _EvidenceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final url = item.evidenceUrl;
+    final shownUrl = url?.replaceFirst(RegExp(r'^https?://'), '') ?? '';
+    final weak = attempt?.weakSubTopic;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('EVIDENCIA DEL ESTUDIANTE', style: text.labelMedium?.copyWith(color: AppColors.textSecondary)),
+            Semantics(
+              header: true,
+              child: Text(l10n.studentEvidence, style: text.labelMedium?.copyWith(color: AppColors.textSecondary)),
+            ),
             const SizedBox(height: 8),
             if (url == null || url.isEmpty)
-              Text('El Estudiante no adjuntó un enlace.', style: text.bodyMedium)
+              Text(l10n.noEvidenceLink, style: text.bodyMedium)
             else
-              InkWell(
-                onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
-                child: Row(
-                  children: [
-                    const Icon(Icons.link, color: AppColors.primary, size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        url.replaceFirst(RegExp(r'^https?://'), ''),
-                        style: text.bodyMedium?.copyWith(color: AppColors.primary),
-                        overflow: TextOverflow.ellipsis,
-                      ),
+              // Enlace con área táctil de 48 dp y anunciado como enlace
+              Semantics(
+                link: true,
+                label: l10n.openEvidenceSemantics(shownUrl),
+                excludeSemantics: true,
+                child: InkWell(
+                  onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.link, color: AppColors.primary, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            shownUrl,
+                            style: text.bodyMedium?.copyWith(color: AppColors.primary),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const Icon(Icons.open_in_new, size: 18, color: AppColors.textSecondary),
+                      ],
                     ),
-                    const Icon(Icons.open_in_new, size: 18, color: AppColors.textSecondary),
-                  ],
+                  ),
                 ),
               ),
             if (attempt != null) ...[
@@ -258,9 +283,9 @@ class _EvidenceCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Obtuvo ${attempt!.score}/${attempt!.totalQuestions} en el quiz'
-                      '${attempt!.weakSubTopic == null ? '' : '; su sub-tema más débil es "${attempt!.weakSubTopic}"'}'
-                      '. Por eso el caso requiere tu revisión.',
+                      weak == null
+                          ? l10n.attemptSummary(attempt!.score, attempt!.totalQuestions)
+                          : l10n.attemptSummaryWeak(attempt!.score, attempt!.totalQuestions, weak),
                       style: text.bodyMedium,
                     ),
                   ),
@@ -282,27 +307,29 @@ class _FailedQuestionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('${question.position}. ${question.question}', style: text.titleSmall),
-            const SizedBox(height: 4),
-            Text(
-              'Respondió: ${question.selectedText ?? '—'}',
-              style: text.bodySmall?.copyWith(color: AppColors.error),
-            ),
-          ],
+    return MergeSemantics(
+      child: Card(
+        margin: const EdgeInsets.only(bottom: 8),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${question.position}. ${question.question}', style: text.titleSmall),
+              const SizedBox(height: 4),
+              Text(
+                context.l10n.answeredWith(question.selectedText ?? '—'),
+                style: text.bodySmall?.copyWith(color: AppColors.error),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-// Un criterio con sus cuatro niveles (Insuficiente, Básico, Bueno, Excelente)
+// Un criterio con sus cuatro niveles (Insufficient, Basic, Good, Excellent)
 class _CriterionCard extends StatelessWidget {
   final RubricCriterion criterion;
   final RubricLevel? level;
@@ -329,8 +356,10 @@ class _CriterionCard extends StatelessWidget {
               runSpacing: 6,
               children: [
                 for (final l in RubricLevel.values)
+                  // El tooltip dice a qué criterio pertenece el nivel: "Functionality: Good"
                   ChoiceChip(
                     label: Text(l.label),
+                    tooltip: '${criterion.name}: ${l.label}',
                     selected: level == l,
                     showCheckmark: false,
                     selectedColor: AppColors.primary,
@@ -355,6 +384,7 @@ class _ResolvedNotes extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final approved = item.decision == 'Approved';
     return Card(
       color: approved ? AppColors.successContainer : AppColors.errorContainer,
@@ -367,7 +397,7 @@ class _ResolvedNotes extends StatelessWidget {
               children: [
                 Icon(approved ? Icons.check_circle : Icons.cancel, color: approved ? AppColors.success : AppColors.error),
                 const SizedBox(width: 8),
-                Text(approved ? 'Aprobado' : 'Rechazado', style: text.titleMedium),
+                Text(approved ? l10n.approved : l10n.rejected, style: text.titleMedium),
                 const Spacer(),
                 Text(shortDate(item.resolvedAt), style: text.bodySmall),
               ],

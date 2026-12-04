@@ -1,5 +1,6 @@
 import 'package:bloc/bloc.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/infrastructure/network/api_exception.dart';
 import '../../domain/models/reevaluation_candidate.dart';
 import '../../domain/repositories/verification_case_repository.dart';
@@ -24,7 +25,7 @@ class ReevaluationBloc extends Bloc<ReevaluationEvent, ReevaluationState> {
       final candidates = await caseRepository.getReevaluationCandidates();
       emit(ReevaluationLoaded(candidates));
     } catch (e) {
-      final error = ApiException.from(e, 'No se pudieron cargar los resultados');
+      final error = ApiException.from(e, L10n.current.resultsLoadError);
       final latest = state;
       // Una recarga silenciosa que falla deja la lista a la vista y solo avisa el error
       if (event.silent && error.status != 403 && latest is ReevaluationLoaded) {
@@ -40,12 +41,12 @@ class ReevaluationBloc extends Bloc<ReevaluationEvent, ReevaluationState> {
     if (current is! ReevaluationLoaded || current.busyKey != null) return;
     final justification = event.justification.trim();
     if (justification.isEmpty) {
-      emit(current.copyWith(error: 'Escribe la justificación de la reevaluación'));
+      emit(current.copyWith(error: L10n.current.reevaluationJustificationRequired));
       return;
     }
     if (justification.length > ReevaluationCandidate.justificationMaxLength) {
       emit(current.copyWith(
-        error: 'La justificación no puede pasar de ${ReevaluationCandidate.justificationMaxLength} caracteres',
+        error: L10n.current.justificationTooLong(ReevaluationCandidate.justificationMaxLength),
       ));
       return;
     }
@@ -62,10 +63,10 @@ class ReevaluationBloc extends Bloc<ReevaluationEvent, ReevaluationState> {
           for (final c in current.candidates)
             if (c.key != candidate.key) c,
         ],
-        notice: 'Reevaluación ordenada',
+        notice: L10n.current.reevaluationOrdered,
       ));
     } catch (e) {
-      final error = ApiException.from(e, 'No se pudo ordenar la reevaluación');
+      final error = ApiException.from(e, L10n.current.reevaluationOrderError);
       emit(current.copyWith(error: error.message));
       // 409: el resultado cambió desde que se cargó la lista (ya reevaluado o con un caso en curso)
       if (error.status == 409) add(const ReevaluationsRequested(silent: true));

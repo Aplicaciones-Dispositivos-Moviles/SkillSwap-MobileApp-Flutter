@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skillswap_verifier/l10n/l10n.dart';
 import 'package:skillswap_verifier/shared/presentation/components/justification_dialog.dart';
 
 void main() {
   testWidgets('exige la justificación y devuelve el texto sin espacios sobrantes', (tester) async {
     String? result;
     await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: L10n.supportedLocales,
       home: Builder(
         builder: (context) => TextButton(
           onPressed: () async => result = await showDialog<String>(
@@ -27,7 +30,7 @@ void main() {
 
     await tester.tap(find.text('Suspender'));
     await tester.pump();
-    expect(find.text('Escribe la justificación'), findsOneWidget);
+    expect(find.text('Write the justification'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '  Faltó a tres plazos  ');
     await tester.tap(find.text('Suspender'));

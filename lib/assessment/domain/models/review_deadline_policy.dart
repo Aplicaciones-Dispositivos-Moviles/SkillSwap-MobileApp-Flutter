@@ -1,3 +1,4 @@
+import '../../../l10n/l10n.dart';
 import '../../../shared/domain/utils/formatters.dart';
 
 // ReviewDeadlinePolicyResource: el plazo que aplica a los casos que se abren ahora para los Estudiantes de un plan.
@@ -31,11 +32,9 @@ class ReviewDeadlinePolicy {
         updatedAt: parseDate(json['updatedAt']),
       );
 
-  String get planLabel => plan == premium ? 'Plan mensual' : 'Plan gratuito';
+  String get planLabel => plan == premium ? L10n.current.planMonthly : L10n.current.planFree;
 
-  // "24 horas" o "3 días hábiles"
-  String get amountLabel {
-    if (unit == 'BusinessDays') return amount == 1 ? '1 día hábil' : '$amount días hábiles';
-    return amount == 1 ? '1 hora' : '$amount horas';
-  }
+  // "24 hours" / "24 horas" o "3 business days" / "3 días hábiles"
+  String get amountLabel =>
+      unit == 'BusinessDays' ? L10n.current.businessDaysAmount(amount) : L10n.current.hoursAmount(amount);
 }

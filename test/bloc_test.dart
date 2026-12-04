@@ -11,6 +11,7 @@ import 'package:skillswap_verifier/assessment/domain/repositories/verification_c
 import 'package:skillswap_verifier/iam/application/bloc/session_bloc.dart';
 import 'package:skillswap_verifier/iam/domain/models/auth_user.dart';
 import 'package:skillswap_verifier/iam/domain/repositories/auth_repository.dart';
+import 'package:skillswap_verifier/l10n/l10n.dart';
 import 'package:skillswap_verifier/moderation/application/bloc/dispute_detail_bloc.dart';
 import 'package:skillswap_verifier/moderation/application/bloc/disputes_bloc.dart';
 import 'package:skillswap_verifier/moderation/domain/models/dispute.dart';
@@ -321,6 +322,9 @@ ReevaluationCandidate _candidate(int id, {String type = 'Case', String? caseType
     });
 
 void main() {
+  // Los mensajes de los BLoCs se revisan en español latinoamericano (es_419); los de inglés, en l10n_test.dart
+  setUpAll(() => L10n.use(L10n.latinAmericanSpanish));
+
   group('SessionBloc', () {
     test('pide usuario y contraseña antes de llamar al backend', () async {
       final bloc = SessionBloc(authRepository: FakeAuthRepository());

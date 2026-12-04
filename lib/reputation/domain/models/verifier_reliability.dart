@@ -1,3 +1,5 @@
+import '../../../l10n/l10n.dart';
+
 // VerifierReliabilityResource: confiabilidad del Verificador (0 a 100) y su rango.
 class VerifierReliability {
   final int verifierUserId;
@@ -30,7 +32,7 @@ class VerifierReliability {
 }
 
 String rankName(String rank) => switch (rank) {
-      'Gold' => 'Oro',
-      'Silver' => 'Plata',
-      _ => 'Bronce',
+      'Gold' => L10n.current.rankGold,
+      'Silver' => L10n.current.rankSilver,
+      _ => L10n.current.rankBronze,
     };

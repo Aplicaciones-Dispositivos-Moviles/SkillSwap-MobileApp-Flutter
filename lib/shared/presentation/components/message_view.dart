@@ -28,9 +28,10 @@ class MessageView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: AppColors.textSecondary),
+            // El ícono es decorativo: el lector de pantalla lee el título y el mensaje
+            ExcludeSemantics(child: Icon(icon, size: 48, color: AppColors.textSecondary)),
             const SizedBox(height: 16),
-            Text(title, textAlign: TextAlign.center, style: text.titleMedium),
+            Semantics(header: true, child: Text(title, textAlign: TextAlign.center, style: text.titleMedium)),
             const SizedBox(height: 8),
             Text(message, textAlign: TextAlign.center, style: text.bodyMedium?.copyWith(color: AppColors.textSecondary)),
             if (actionLabel != null && onAction != null) ...[

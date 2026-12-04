@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../shared/infrastructure/network/api_exception.dart';
 import '../../../shared/domain/utils/formatters.dart';
 import '../../domain/models/platform_metrics.dart';
@@ -18,7 +19,7 @@ class ReputationRepositoryImpl implements ReputationRepository {
       return VerifierReliability.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) return null;
-      throw ApiException.from(e, 'No se pudo cargar tu confiabilidad');
+      throw ApiException.from(e, L10n.current.reliabilityLoadError);
     }
   }
 
@@ -30,7 +31,7 @@ class ReputationRepositoryImpl implements ReputationRepository {
       final response = await dio.get('/api/v1/metrics/demand', queryParameters: _period(from, to));
       return DemandMetrics.fromJson(response.data as Map<String, dynamic>);
     } catch (e) {
-      throw ApiException.from(e, 'No se pudo cargar la demanda de habilidades');
+      throw ApiException.from(e, L10n.current.demandLoadError);
     }
   }
 
@@ -40,7 +41,7 @@ class ReputationRepositoryImpl implements ReputationRepository {
       final response = await dio.get('/api/v1/metrics/difficulty', queryParameters: _period(from, to));
       return DifficultyMetrics.fromJson(response.data as Map<String, dynamic>);
     } catch (e) {
-      throw ApiException.from(e, 'No se pudo cargar la tasa de aprobación');
+      throw ApiException.from(e, L10n.current.approvalRateLoadError);
     }
   }
 
@@ -50,7 +51,7 @@ class ReputationRepositoryImpl implements ReputationRepository {
       final response = await dio.get('/api/v1/metrics/verifiers', queryParameters: {'order': order});
       return verifierMetricsFromJson(response.data as Map<String, dynamic>);
     } catch (e) {
-      throw ApiException.from(e, 'No se pudo cargar el desempeño de los Verificadores');
+      throw ApiException.from(e, L10n.current.verifiersPerformanceLoadError);
     }
   }
 }

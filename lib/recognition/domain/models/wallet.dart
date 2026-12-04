@@ -1,3 +1,4 @@
+import '../../../l10n/l10n.dart';
 import '../../../shared/domain/utils/formatters.dart';
 import 'redeemable_benefit.dart';
 
@@ -50,14 +51,15 @@ class CreditTransaction {
 
   String get signedAmount => '${isEarned ? '+' : '−'}${amount.abs()}';
 
-  // Título en español armado con los datos del movimiento: la descripción del backend viene en inglés.
+  // Título en el idioma de la app armado con los datos del movimiento: la descripción del backend viene solo en inglés.
   String get title {
+    final l10n = L10n.current;
     if (type == 'Redeemed') {
       final benefit = RedeemableBenefit.values.where((b) => b.apiValue == redemptionItem).firstOrNull;
-      return benefit == null ? 'Canje de SkillCredits' : 'Canje: ${benefit.title}';
+      return benefit == null ? l10n.txRedeemGeneric : l10n.txRedeem(benefit.title);
     }
-    if (relatedCaseId != null) return 'Caso SK-$relatedCaseId resuelto';
-    if (relatedDemonstrationId != null) return 'Demostración final revisada';
-    return 'SkillCredits ganados';
+    if (relatedCaseId != null) return l10n.txCaseResolved('SK-$relatedCaseId');
+    if (relatedDemonstrationId != null) return l10n.txDemonstrationReviewed;
+    return l10n.txEarned;
   }
 }
