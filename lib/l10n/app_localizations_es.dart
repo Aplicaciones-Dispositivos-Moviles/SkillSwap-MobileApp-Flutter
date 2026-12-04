@@ -1363,6 +1363,31 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pauseVideo => 'Pausar';
+
+  @override
+  String skillsSummary(String first, int count) {
+    return '$first · +$count más';
+  }
+
+  @override
+  String get accountMenu => 'Cuenta';
+
+  @override
+  String get creditsNote =>
+      'Los SkillCredits no se compran ni se transfieren: los ganas resolviendo casos.';
+
+  @override
+  String get seeAll => 'Ver todo';
+
+  @override
+  String rankTitle(String rank) {
+    return 'Rango $rank';
+  }
+
+  @override
+  String moreSkills(int count) {
+    return ' · +$count más';
+  }
 }
 
 /// The translations for Spanish Castilian, as used in Latin America and the Caribbean (`es_419`).
@@ -2723,4 +2748,29 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get pauseVideo => 'Pausar';
+
+  @override
+  String skillsSummary(String first, int count) {
+    return '$first · +$count más';
+  }
+
+  @override
+  String get accountMenu => 'Cuenta';
+
+  @override
+  String get creditsNote =>
+      'Los SkillCredits no se compran ni se transfieren: los ganas resolviendo casos.';
+
+  @override
+  String get seeAll => 'Ver todo';
+
+  @override
+  String rankTitle(String rank) {
+    return 'Rango $rank';
+  }
+
+  @override
+  String moreSkills(int count) {
+    return ' · +$count más';
+  }
 }

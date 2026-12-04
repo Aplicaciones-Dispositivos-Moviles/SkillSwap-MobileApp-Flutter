@@ -93,12 +93,27 @@ class CasesView extends StatelessWidget {
           },
         ),
         actions: [
-          IconButton(
-            tooltip: l10n.signOut,
-            icon: const Icon(Icons.logout),
-            onPressed: () => context.read<SessionBloc>().add(const SignOutRequested()),
+          // Avatar with the initials, as in the mock-ups; signing out is in its menu
+          PopupMenuButton<void>(
+            tooltip: l10n.accountMenu,
+            position: PopupMenuPosition.under,
+            itemBuilder: (_) => [
+              PopupMenuItem<void>(
+                onTap: () => context.read<SessionBloc>().add(const SignOutRequested()),
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.logout),
+                  title: Text(l10n.signOut),
+                ),
+              ),
+            ],
+            child: CircleAvatar(
+              radius: 20,
+              backgroundColor: AppColors.primaryContainer,
+              child: Text(initialsOf(username), style: text.titleSmall?.copyWith(color: AppColors.primary)),
+            ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 24),
         ],
       ),
       body: BlocBuilder<CasesBloc, CasesState>(
@@ -128,7 +143,11 @@ class CasesView extends StatelessWidget {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
                   children: [
-                    _AvailabilityCard(loaded, onTap: () => _openAvailability(context)),
+                    _AvailabilityCard(
+                      loaded,
+                      onTap: () => _openAvailability(context),
+                      onChanged: (value) => context.read<CasesBloc>().add(AvailabilityChanged(value)),
+                    ),
                     const SizedBox(height: 16),
                     _SummaryRow(loaded),
                     const SizedBox(height: 24),
@@ -168,8 +187,9 @@ class CasesView extends StatelessWidget {
 class _AvailabilityCard extends StatelessWidget {
   final CasesLoaded state;
   final VoidCallback onTap;
+  final ValueChanged<bool> onChanged;
 
-  const _AvailabilityCard(this.state, {required this.onTap});
+  const _AvailabilityCard(this.state, {required this.onTap, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -181,43 +201,74 @@ class _AvailabilityCard extends StatelessWidget {
         : profile.available
             ? (l10n.availabilityAvailable, AppColors.success, AppColors.successContainer, Icons.check_circle)
             : (l10n.availabilityPaused, AppColors.warning, AppColors.warningContainer, Icons.pause_circle);
-    // La tarjeta se anuncia como un solo botón: estado, habilidades y "open your availability"
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        onTapHint: l10n.openAvailabilityHint,
-        child: Card(
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(color: container, borderRadius: BorderRadius.circular(12)),
-                    child: Icon(icon, color: color),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+    // One line as in the mock-ups: state, the first skill and how many more, and a switch to pause or resume.
+    // Tapping the text opens the availability screen with every skill.
+    final skills = profile.skillTags;
+    final secondary = text.bodySmall?.copyWith(color: AppColors.textSecondary);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        children: [
+          Expanded(
+            child: MergeSemantics(
+              child: Semantics(
+                button: true,
+                onTapHint: l10n.openAvailabilityHint,
+                child: InkWell(
+                  onTap: onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
+                    child: Row(
                       children: [
-                        Text(label, style: text.titleSmall),
-                        Text(
-                          profile.skillTags.map(skillLabel).join(' · '),
-                          style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(color: container, borderRadius: BorderRadius.circular(12)),
+                          child: Icon(icon, color: color),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(label, style: text.titleSmall),
+                              if (skills.isNotEmpty)
+                                // The skill name shortens with "…"; the count of the others is always visible
+                                Semantics(
+                                  label: skillsSummary(skills),
+                                  excludeSemantics: true,
+                                  child: Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          skillLabel(skills.first),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: secondary,
+                                        ),
+                                      ),
+                                      if (skills.length > 1)
+                                        Text(l10n.moreSkills(skills.length - 1), style: secondary),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right, color: AppColors.textSecondary),
-                ],
+                ),
               ),
             ),
           ),
-        ),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Switch(
+              value: profile.available && !profile.suspended,
+              onChanged: profile.suspended || state.updatingAvailability ? null : onChanged,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -248,7 +299,8 @@ class _SummaryRow extends StatelessWidget {
           child: _Stat(
             icon: Icons.check_circle,
             color: AppColors.success,
-            value: '${state.profile.reviewCount}',
+            // The same count Metrics shows; the profile keeps reviews, not resolved cases
+            value: '${state.reliability?.resolvedCasesCount ?? state.profile.reviewCount}',
             label: l10n.resolvedCases,
           ),
         ),

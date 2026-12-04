@@ -351,20 +351,29 @@ class _CriterionCard extends StatelessWidget {
             Text(criterion.name, style: text.titleSmall),
             Text(criterion.description, style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
             const SizedBox(height: 10),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
+            // The four levels in one row of equal boxes, as in mock-up 14
+            Row(
               children: [
-                for (final l in RubricLevel.values)
-                  // El tooltip dice a qué criterio pertenece el nivel: "Functionality: Good"
-                  ChoiceChip(
-                    label: Text(l.label),
-                    tooltip: '${criterion.name}: ${l.label}',
-                    selected: level == l,
-                    showCheckmark: false,
-                    selectedColor: AppColors.primary,
-                    labelStyle: TextStyle(color: level == l ? Colors.white : AppColors.textPrimary, fontSize: 12),
-                    onSelected: enabled ? (_) => onChanged(l) : null,
+                for (final (i, l) in RubricLevel.values.indexed)
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(left: i == 0 ? 0 : 6),
+                      // El tooltip dice a qué criterio pertenece el nivel: "Functionality: Good"
+                      child: ChoiceChip(
+                        label: SizedBox(
+                          width: double.infinity,
+                          child: FittedBox(fit: BoxFit.scaleDown, child: Text(l.label)),
+                        ),
+                        labelPadding: EdgeInsets.zero,
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                        tooltip: '${criterion.name}: ${l.label}',
+                        selected: level == l,
+                        showCheckmark: false,
+                        selectedColor: AppColors.primary,
+                        labelStyle: TextStyle(color: level == l ? Colors.white : AppColors.textPrimary, fontSize: 12),
+                        onSelected: enabled ? (_) => onChanged(l) : null,
+                      ),
+                    ),
                   ),
               ],
             ),

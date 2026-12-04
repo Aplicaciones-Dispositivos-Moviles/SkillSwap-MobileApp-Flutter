@@ -1355,4 +1355,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pauseVideo => 'Pause';
+
+  @override
+  String skillsSummary(String first, int count) {
+    return '$first · +$count more';
+  }
+
+  @override
+  String get accountMenu => 'Account';
+
+  @override
+  String get creditsNote =>
+      'SkillCredits can\'t be bought or transferred: you earn them by resolving cases.';
+
+  @override
+  String get seeAll => 'See all';
+
+  @override
+  String rankTitle(String rank) {
+    return '$rank rank';
+  }
+
+  @override
+  String moreSkills(int count) {
+    return ' · +$count more';
+  }
 }

@@ -443,5 +443,14 @@
   "pageOf": "Page {page} of {total}",
   "@pageOf": {"placeholders": {"page": {"type": "int"}, "total": {"type": "int"}}},
   "playVideo": "Play",
-  "pauseVideo": "Pause"
+  "pauseVideo": "Pause",
+  "skillsSummary": "{first} · +{count} more",
+  "@skillsSummary": {"placeholders": {"first": {"type": "String"}, "count": {"type": "int"}}},
+  "accountMenu": "Account",
+  "creditsNote": "SkillCredits can't be bought or transferred: you earn them by resolving cases.",
+  "seeAll": "See all",
+  "rankTitle": "{rank} rank",
+  "@rankTitle": {"placeholders": {"rank": {"type": "String"}}},
+  "moreSkills": " · +{count} more",
+  "@moreSkills": {"placeholders": {"count": {"type": "int"}}}
 }

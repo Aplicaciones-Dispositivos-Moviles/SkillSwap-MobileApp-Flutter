@@ -385,5 +385,11 @@
   "fileLinkExpired": "Es posible que el enlace haya vencido. Vuelve atrás y ábrelo de nuevo.",
   "pageOf": "Página {page} de {total}",
   "playVideo": "Reproducir",
-  "pauseVideo": "Pausar"
+  "pauseVideo": "Pausar",
+  "skillsSummary": "{first} · +{count} más",
+  "accountMenu": "Cuenta",
+  "creditsNote": "Los SkillCredits no se compran ni se transfieren: los ganas resolviendo casos.",
+  "seeAll": "Ver todo",
+  "rankTitle": "Rango {rank}",
+  "moreSkills": " · +{count} más"
 }

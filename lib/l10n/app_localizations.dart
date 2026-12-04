@@ -2348,6 +2348,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pause'**
   String get pauseVideo;
+
+  /// No description provided for @skillsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} · +{count} more'**
+  String skillsSummary(String first, int count);
+
+  /// No description provided for @accountMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountMenu;
+
+  /// No description provided for @creditsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'SkillCredits can\'t be bought or transferred: you earn them by resolving cases.'**
+  String get creditsNote;
+
+  /// No description provided for @seeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get seeAll;
+
+  /// No description provided for @rankTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{rank} rank'**
+  String rankTitle(String rank);
+
+  /// No description provided for @moreSkills.
+  ///
+  /// In en, this message translates to:
+  /// **' · +{count} more'**
+  String moreSkills(int count);
 }
 
 class _AppLocalizationsDelegate

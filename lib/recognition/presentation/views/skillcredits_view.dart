@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../assessment/application/bloc/cases_bloc.dart';
 import '../../../l10n/l10n.dart';
 import '../../../service_locator.dart';
 import '../../../shared/domain/utils/formatters.dart';
@@ -10,7 +11,9 @@ import '../../../shared/presentation/design/app_colors.dart';
 import '../../application/bloc/share_bloc.dart';
 import '../../application/bloc/store_bloc.dart';
 import '../../application/bloc/wallet_bloc.dart';
+import '../../domain/models/redeemable_benefit.dart';
 import '../../domain/models/wallet.dart';
+import 'benefit_icon.dart';
 import 'share_achievement_view.dart';
 import 'store_view.dart';
 
@@ -50,7 +53,17 @@ class SkillCreditsView extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text('SkillCredits', style: text.headlineSmall)),
+      appBar: AppBar(
+        title: Text('SkillCredits', style: text.headlineSmall),
+        actions: [
+          IconButton(
+            tooltip: l10n.shareAchievement,
+            icon: const Icon(Icons.ios_share),
+            onPressed: () => _share(context),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: BlocBuilder<WalletBloc, WalletState>(
         builder: (context, state) {
           void reload() => context.read<WalletBloc>().add(const WalletRequested());
@@ -68,7 +81,11 @@ class SkillCreditsView extends StatelessWidget {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
                   children: [
-                    _BalanceCard(balance: balance, onShare: () => _share(context), onStore: () => _openStore(context)),
+                    _BalanceCard(balance: balance),
+                    const SizedBox(height: 8),
+                    Text(l10n.creditsNote, style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
+                    const SizedBox(height: 24),
+                    _StorePreview(onOpen: () => _openStore(context)),
                     const SizedBox(height: 24),
                     Semantics(header: true, child: Text(l10n.transactionsTitle, style: text.titleMedium)),
                     const SizedBox(height: 8),
@@ -93,10 +110,8 @@ class SkillCreditsView extends StatelessWidget {
 
 class _BalanceCard extends StatelessWidget {
   final int balance;
-  final VoidCallback onShare;
-  final VoidCallback onStore;
 
-  const _BalanceCard({required this.balance, required this.onShare, required this.onStore});
+  const _BalanceCard({required this.balance});
 
   @override
   Widget build(BuildContext context) {
@@ -131,27 +146,16 @@ class _BalanceCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white,
-              side: const BorderSide(color: Colors.white70),
-              minimumSize: const Size.fromHeight(48),
-            ),
-            onPressed: onShare,
-            icon: const Icon(Icons.ios_share, size: 18),
-            label: Text(l10n.shareAchievement),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white,
-              side: const BorderSide(color: Colors.white70),
-              minimumSize: const Size.fromHeight(48),
-            ),
-            onPressed: onStore,
-            icon: const Icon(Icons.storefront_outlined, size: 18),
-            label: Text(l10n.benefitsStore),
+          // The rank of the verifier, from the reliability that the home screen already loaded
+          BlocBuilder<CasesBloc, CasesState>(
+            builder: (context, cases) {
+              final rank = cases is CasesLoaded ? cases.reliability?.rankLabel : null;
+              if (rank == null) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(l10n.rankTitle(rank), style: text.titleSmall?.copyWith(color: Colors.white)),
+              );
+            },
           ),
         ],
       ),
@@ -187,6 +191,86 @@ class _TransactionTile extends StatelessWidget {
         trailing: Text(
           transaction.signedAmount,
           style: text.titleSmall?.copyWith(color: positive ? AppColors.success : AppColors.error),
+        ),
+      ),
+    );
+  }
+}
+
+// Benefits store as a section, as in mock-up 25: a row of benefits and "See all" to open the store
+class _StorePreview extends StatelessWidget {
+  final VoidCallback onOpen;
+
+  const _StorePreview({required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Semantics(header: true, child: Text(l10n.benefitsStore, style: text.titleMedium))),
+            TextButton(onPressed: onOpen, child: Text(l10n.seeAll)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 132,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: RedeemableBenefit.values.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (context, i) => _BenefitTile(RedeemableBenefit.values[i], onTap: onOpen),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BenefitTile extends StatelessWidget {
+  final RedeemableBenefit benefit;
+  final VoidCallback onTap;
+
+  const _BenefitTile(this.benefit, {required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return SizedBox(
+      width: 156,
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(8)),
+                  child: Icon(benefit.icon, color: AppColors.primary, size: 20),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: Text(benefit.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.titleSmall),
+                ),
+                Row(
+                  children: [
+                    const Icon(Icons.toll, size: 14, color: AppColors.warning),
+                    const SizedBox(width: 4),
+                    Text('${benefit.cost}', style: text.labelMedium?.copyWith(color: AppColors.warning)),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
