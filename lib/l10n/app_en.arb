@@ -435,5 +435,13 @@
   "demonstrationsLoadError": "Could not load your final demonstrations",
   "demonstrationVideoError": "Could not open the video",
   "demonstrationReviewError": "Could not submit the score",
-  "demonstrationAlreadyReviewed": "This demonstration was already scored"
+  "demonstrationAlreadyReviewed": "This demonstration was already scored",
+  "linkOpenError": "Could not open the link",
+  "certificateFileTitle": "Certificate file",
+  "fileOpenError": "Could not open the file",
+  "fileLinkExpired": "The link may have expired. Go back and open it again.",
+  "pageOf": "Page {page} of {total}",
+  "@pageOf": {"placeholders": {"page": {"type": "int"}, "total": {"type": "int"}}},
+  "playVideo": "Play",
+  "pauseVideo": "Pause"
 }

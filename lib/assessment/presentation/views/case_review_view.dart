@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../../shared/domain/utils/formatters.dart';
@@ -8,6 +7,7 @@ import '../../../shared/presentation/components/loading_view.dart';
 import '../../../shared/presentation/components/message_view.dart';
 import '../../../shared/presentation/components/status_chip.dart';
 import '../../../shared/presentation/design/app_colors.dart';
+import '../../../shared/presentation/media/media_viewer.dart';
 import '../../application/bloc/case_review_bloc.dart';
 import '../../domain/models/rubric.dart';
 import '../../domain/models/verification_case.dart';
@@ -254,7 +254,7 @@ class _EvidenceCard extends StatelessWidget {
                 label: l10n.openEvidenceSemantics(shownUrl),
                 excludeSemantics: true,
                 child: InkWell(
-                  onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+                  onTap: () => openMedia(context, url, title: l10n.studentEvidence),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 48),
                     child: Row(

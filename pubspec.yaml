@@ -2,7 +2,7 @@ name: skillswap_verifier
 description: "SkillSwap - app del Verificador (Flutter)"
 publish_to: 'none'
 
-version: 1.2.0+5
+version: 1.2.1+6
 
 environment:
   sdk: ^3.13.5
@@ -25,6 +25,8 @@ dependencies:
   local_auth: ^3.0.2
   firebase_core: ^5.2.0
   firebase_messaging: ^17.1.0
+  video_player: ^2.14.1
+  pdfx: ^2.11.1
 
 dev_dependencies:
   flutter_test:

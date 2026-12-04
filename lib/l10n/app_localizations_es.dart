@@ -1339,6 +1339,30 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get demonstrationAlreadyReviewed =>
       'Esta demostración ya fue calificada';
+
+  @override
+  String get linkOpenError => 'No se pudo abrir el enlace';
+
+  @override
+  String get certificateFileTitle => 'Archivo del certificado';
+
+  @override
+  String get fileOpenError => 'No se pudo abrir el archivo';
+
+  @override
+  String get fileLinkExpired =>
+      'Es posible que el enlace haya vencido. Vuelve atrás y ábrelo de nuevo.';
+
+  @override
+  String pageOf(int page, int total) {
+    return 'Página $page de $total';
+  }
+
+  @override
+  String get playVideo => 'Reproducir';
+
+  @override
+  String get pauseVideo => 'Pausar';
 }
 
 /// The translations for Spanish Castilian, as used in Latin America and the Caribbean (`es_419`).
@@ -2675,4 +2699,28 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   @override
   String get demonstrationAlreadyReviewed =>
       'Esta demostración ya fue calificada';
+
+  @override
+  String get linkOpenError => 'No se pudo abrir el enlace';
+
+  @override
+  String get certificateFileTitle => 'Archivo del certificado';
+
+  @override
+  String get fileOpenError => 'No se pudo abrir el archivo';
+
+  @override
+  String get fileLinkExpired =>
+      'Es posible que el enlace haya vencido. Vuelve atrás y ábrelo de nuevo.';
+
+  @override
+  String pageOf(int page, int total) {
+    return 'Página $page de $total';
+  }
+
+  @override
+  String get playVideo => 'Reproducir';
+
+  @override
+  String get pauseVideo => 'Pausar';
 }

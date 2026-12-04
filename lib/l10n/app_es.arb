@@ -378,5 +378,12 @@
   "demonstrationsLoadError": "No se pudieron cargar tus demostraciones finales",
   "demonstrationVideoError": "No se pudo abrir el video",
   "demonstrationReviewError": "No se pudo enviar la calificación",
-  "demonstrationAlreadyReviewed": "Esta demostración ya fue calificada"
+  "demonstrationAlreadyReviewed": "Esta demostración ya fue calificada",
+  "linkOpenError": "No se pudo abrir el enlace",
+  "certificateFileTitle": "Archivo del certificado",
+  "fileOpenError": "No se pudo abrir el archivo",
+  "fileLinkExpired": "Es posible que el enlace haya vencido. Vuelve atrás y ábrelo de nuevo.",
+  "pageOf": "Página {page} de {total}",
+  "playVideo": "Reproducir",
+  "pauseVideo": "Pausar"
 }
