@@ -18,6 +18,7 @@ import '../../domain/models/final_demonstration.dart';
 import '../../domain/models/verification_case.dart';
 import '../../domain/repositories/final_demonstration_repository.dart';
 import 'availability_view.dart';
+import 'become_verifier_view.dart';
 import 'case_review_view.dart';
 import 'demonstration_review_view.dart';
 
@@ -124,13 +125,8 @@ class CasesView extends StatelessWidget {
           }
           return switch (state) {
             CasesInitial() || CasesLoading() => const LoadingView(),
-            NotAVerifier() => MessageView(
-                icon: Icons.verified_user_outlined,
-                title: l10n.notVerifierTitle,
-                message: l10n.notVerifierMessage,
-                actionLabel: l10n.checkAgain,
-                onAction: reload,
-              ),
+            // S9 · Todavía no es Verificador: se le muestra cómo habilitarse
+            NotAVerifier() => BecomeVerifierView(onCheckAgain: reload),
             CasesError(:final message) => MessageView(
                 icon: Icons.cloud_off_outlined,
                 title: l10n.casesLoadError,
