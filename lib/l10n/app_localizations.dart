@@ -2306,6 +2306,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This demonstration was already scored'**
   String get demonstrationAlreadyReviewed;
+
+  /// No description provided for @linkOpenError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the link'**
+  String get linkOpenError;
+
+  /// No description provided for @certificateFileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate file'**
+  String get certificateFileTitle;
+
+  /// No description provided for @fileOpenError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the file'**
+  String get fileOpenError;
+
+  /// No description provided for @fileLinkExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The link may have expired. Go back and open it again.'**
+  String get fileLinkExpired;
+
+  /// No description provided for @pageOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {total}'**
+  String pageOf(int page, int total);
+
+  /// No description provided for @playVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get playVideo;
+
+  /// No description provided for @pauseVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get pauseVideo;
 }
 
 class _AppLocalizationsDelegate

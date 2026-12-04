@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../../shared/domain/utils/formatters.dart';
@@ -9,6 +8,7 @@ import '../../../shared/presentation/components/loading_view.dart';
 import '../../../shared/presentation/components/message_view.dart';
 import '../../../shared/presentation/components/status_chip.dart';
 import '../../../shared/presentation/design/app_colors.dart';
+import '../../../shared/presentation/media/media_viewer.dart';
 import '../../application/bloc/dispute_detail_bloc.dart';
 import '../../domain/models/dispute.dart';
 import '../../domain/models/dispute_evidence.dart';
@@ -144,8 +144,6 @@ class DisputeDetailView extends StatelessWidget {
   }
 }
 
-Future<void> _openUrl(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-
 class _InfoCard extends StatelessWidget {
   final String title;
   final Widget child;
@@ -260,14 +258,14 @@ class _CertificateCard extends StatelessWidget {
           const SizedBox(height: 4),
           if (certificate.verificationUrl.isNotEmpty)
             OutlinedButton.icon(
-              onPressed: () => _openUrl(certificate.verificationUrl),
+              onPressed: () => openWebPage(context, certificate.verificationUrl),
               icon: const Icon(Icons.link),
               label: Text(l10n.openOfficialVerification),
             ),
           if (fileUrl != null && fileUrl.isNotEmpty) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              onPressed: () => _openUrl(fileUrl),
+              onPressed: () => openMedia(context, fileUrl, title: l10n.viewCertificateFile),
               icon: const Icon(Icons.description_outlined),
               label: Text(l10n.viewCertificateFile),
             ),
@@ -477,7 +475,7 @@ class _MatchCard extends StatelessWidget {
             const SizedBox(height: 4),
             if (match.hasFile)
               OutlinedButton.icon(
-                onPressed: () => _openUrl(fileUrl!),
+                onPressed: () => openMedia(context, fileUrl!, title: l10n.viewCertificateFile),
                 icon: const Icon(Icons.description_outlined),
                 label: Text(l10n.viewCertificateFile),
               )

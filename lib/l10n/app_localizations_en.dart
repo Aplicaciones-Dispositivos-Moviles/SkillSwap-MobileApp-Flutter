@@ -1331,4 +1331,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get demonstrationAlreadyReviewed =>
       'This demonstration was already scored';
+
+  @override
+  String get linkOpenError => 'Could not open the link';
+
+  @override
+  String get certificateFileTitle => 'Certificate file';
+
+  @override
+  String get fileOpenError => 'Could not open the file';
+
+  @override
+  String get fileLinkExpired =>
+      'The link may have expired. Go back and open it again.';
+
+  @override
+  String pageOf(int page, int total) {
+    return 'Page $page of $total';
+  }
+
+  @override
+  String get playVideo => 'Play';
+
+  @override
+  String get pauseVideo => 'Pause';
 }
