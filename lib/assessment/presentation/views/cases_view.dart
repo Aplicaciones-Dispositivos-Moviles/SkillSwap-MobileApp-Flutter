@@ -12,9 +12,14 @@ import '../../../shared/presentation/components/status_chip.dart';
 import '../../../shared/presentation/design/app_colors.dart';
 import '../../application/bloc/case_review_bloc.dart';
 import '../../application/bloc/cases_bloc.dart';
+import '../../application/bloc/demonstration_review_bloc.dart';
+import '../../application/bloc/final_demonstrations_bloc.dart';
+import '../../domain/models/final_demonstration.dart';
 import '../../domain/models/verification_case.dart';
+import '../../domain/repositories/final_demonstration_repository.dart';
 import 'availability_view.dart';
 import 'case_review_view.dart';
+import 'demonstration_review_view.dart';
 
 // T71 · Mock-up 13 "Inicio del Verificador": disponibilidad, resumen y casos asignados.
 class CasesView extends StatelessWidget {
@@ -36,6 +41,19 @@ class CasesView extends StatelessWidget {
       bloc.add(const CasesRequested());
       wallet.add(const WalletRequested());
     }
+  }
+
+  Future<void> _openDemonstration(BuildContext context, FinalDemonstration item) async {
+    final demonstrations = context.read<FinalDemonstrationsBloc>();
+    final reviewed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider(
+          create: (_) => DemonstrationReviewBloc(repository: getIt<FinalDemonstrationRepository>(), demonstration: item),
+          child: const DemonstrationReviewView(),
+        ),
+      ),
+    );
+    if (reviewed == true) demonstrations.add(const FinalDemonstrationsRequested());
   }
 
   void _openAvailability(BuildContext context) {
@@ -85,7 +103,10 @@ class CasesView extends StatelessWidget {
       ),
       body: BlocBuilder<CasesBloc, CasesState>(
         builder: (context, state) {
-          void reload() => context.read<CasesBloc>().add(const CasesRequested());
+          void reload() {
+            context.read<CasesBloc>().add(const CasesRequested());
+            context.read<FinalDemonstrationsBloc>().add(const FinalDemonstrationsRequested());
+          }
           return switch (state) {
             CasesInitial() || CasesLoading() => const LoadingView(),
             NotAVerifier() => MessageView(
@@ -132,6 +153,7 @@ class CasesView extends StatelessWidget {
                         ),
                       ),
                     for (final c in loaded.cases) _CaseCard(item: c, onTap: () => _open(context, c)),
+                    _DemonstrationsSection(onOpen: (d) => _openDemonstration(context, d)),
                   ],
                 ),
               ),
@@ -324,6 +346,116 @@ class _CaseCard extends StatelessWidget {
                         Text(skillLabel(item.skillTag), style: text.titleMedium),
                         Text(
                           l10n.anonymousStudentCase(item.code),
+                          style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// US28/US29 · Demostraciones finales asignadas; solo aparece si el Verificador tiene alguna
+class _DemonstrationsSection extends StatelessWidget {
+  final void Function(FinalDemonstration) onOpen;
+
+  const _DemonstrationsSection({required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
+    return BlocBuilder<FinalDemonstrationsBloc, FinalDemonstrationsState>(
+      builder: (context, state) {
+        return switch (state) {
+          FinalDemonstrationsLoading() => const SizedBox.shrink(),
+          FinalDemonstrationsError(:final message) => Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Text(message, style: text.bodySmall?.copyWith(color: AppColors.error)),
+          ),
+          final FinalDemonstrationsLoaded loaded when loaded.visible.isEmpty => const SizedBox.shrink(),
+          final FinalDemonstrationsLoaded loaded => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(header: true, child: Text(l10n.finalDemonstrations, style: text.titleMedium)),
+                  ),
+                  Text(
+                    l10n.toReviewCount(loaded.pending),
+                    style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              for (final d in loaded.visible) _DemonstrationCard(item: d, onTap: () => onOpen(d)),
+            ],
+          ),
+        };
+      },
+    );
+  }
+}
+
+class _DemonstrationCard extends StatelessWidget {
+  final FinalDemonstration item;
+  final VoidCallback onTap;
+
+  const _DemonstrationCard({required this.item, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
+    final (label, icon, color, container) = item.awaitsReview
+        ? (l10n.videoToReview, Icons.videocam, AppColors.warning, AppColors.warningContainer)
+        : item.isApproved
+        ? (l10n.approved, Icons.check, AppColors.success, AppColors.successContainer)
+        : item.isReviewed
+        ? (l10n.rejected, Icons.close, AppColors.error, AppColors.errorContainer)
+        : (l10n.waitingVideo, Icons.schedule, AppColors.textSecondary, AppColors.neutralSurface);
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        onTapHint: l10n.openDemonstrationHint,
+        child: Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            StatusChip(label, icon: icon, color: color, container: container),
+                            StatusChip(
+                              item.modalityLabel,
+                              color: AppColors.textPrimary,
+                              container: AppColors.neutralSurface,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(skillLabel(item.skillTag), style: text.titleMedium),
+                        Text(
+                          l10n.scheduledFor(shortDate(item.scheduledAt)),
                           style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
                         ),
                       ],

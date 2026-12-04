@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skillswap_verifier/assessment/application/bloc/case_review_bloc.dart';
 import 'package:skillswap_verifier/assessment/application/bloc/cases_bloc.dart';
+import 'package:skillswap_verifier/assessment/application/bloc/final_demonstrations_bloc.dart';
 import 'package:skillswap_verifier/assessment/domain/models/rubric.dart';
 import 'package:skillswap_verifier/assessment/domain/models/verifier_profile.dart';
 import 'package:skillswap_verifier/assessment/presentation/views/cases_view.dart';
@@ -12,6 +13,7 @@ import 'package:skillswap_verifier/recognition/application/bloc/wallet_bloc.dart
 import 'package:skillswap_verifier/recognition/domain/models/wallet.dart';
 import 'package:skillswap_verifier/service_locator.dart';
 
+import 'final_demonstration_test.dart' show FakeDemonstrationRepository;
 import 'bloc_test.dart' show FakeAuthRepository, FakeCaseRepository, FakeRecognitionRepository, FakeReputationRepository;
 
 // Counts wallet loads so the test can tell whether the balance was refreshed.
@@ -48,6 +50,10 @@ void main() {
               // CasesBloc reads the wallet for its summary; keep its loads out of the count.
               recognitionRepository: FakeRecognitionRepository(),
             )..add(const CasesRequested()),
+          ),
+          BlocProvider(
+            create: (_) => FinalDemonstrationsBloc(repository: FakeDemonstrationRepository()..assigned = [])
+              ..add(const FinalDemonstrationsRequested()),
           ),
           // Eager, like in MainLayout, where the SkillCredits tab is built at start-up.
           BlocProvider(

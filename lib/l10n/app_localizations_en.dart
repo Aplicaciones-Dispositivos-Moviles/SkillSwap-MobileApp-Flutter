@@ -1202,4 +1202,133 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openNotification => 'Open';
+
+  @override
+  String get finalDemonstrations => 'Final demonstrations';
+
+  @override
+  String toReviewCount(int count) {
+    return '$count to review';
+  }
+
+  @override
+  String get videoToReview => 'Video to review';
+
+  @override
+  String get waitingVideo => 'Waiting for the video';
+
+  @override
+  String get openDemonstrationHint => 'open the final demonstration';
+
+  @override
+  String get finalDemonstrationTitle => 'Final demonstration';
+
+  @override
+  String get modalityAdvancedProject => 'Advanced project';
+
+  @override
+  String get modalitySupervisedExam => 'Supervised exam';
+
+  @override
+  String scheduledFor(String date) {
+    return 'Scheduled for $date';
+  }
+
+  @override
+  String get demonstrationVideoTitle => 'Student\'s video';
+
+  @override
+  String videoSubmittedOn(String date) {
+    return 'Submitted on $date';
+  }
+
+  @override
+  String get demonstrationNoVideoYet =>
+      'The Student has not submitted the video yet.';
+
+  @override
+  String get watchVideo => 'Watch video';
+
+  @override
+  String get demonstrationWaitingVideo =>
+      'You can score it once the Student submits the video.';
+
+  @override
+  String get demonstrationScoreTitle => 'Score';
+
+  @override
+  String get demonstrationScoreLabel => 'Score (0 to 100)';
+
+  @override
+  String demonstrationPassingHint(int score) {
+    return '$score or more approves the demonstration';
+  }
+
+  @override
+  String get demonstrationWillApprove =>
+      'With this score the demonstration is approved';
+
+  @override
+  String get demonstrationWillReject =>
+      'With this score the demonstration is rejected: explain why in the comment';
+
+  @override
+  String get demonstrationFeedbackHint =>
+      'What they did well and what they should improve';
+
+  @override
+  String get demonstrationSubmitReview => 'Submit score';
+
+  @override
+  String demonstrationReviewQuestion(int score) {
+    return 'Submit a score of $score?';
+  }
+
+  @override
+  String get demonstrationApproveWarning =>
+      'The demonstration will be approved. You cannot change the score afterwards.';
+
+  @override
+  String get demonstrationRejectWarning =>
+      'The demonstration will be rejected. You cannot change the score afterwards.';
+
+  @override
+  String get demonstrationApproved => 'Demonstration approved';
+
+  @override
+  String get demonstrationRejected => 'Demonstration rejected';
+
+  @override
+  String get demonstrationReviewRecorded =>
+      'Your score was recorded and the Student will see it.';
+
+  @override
+  String demonstrationScoreValue(int score) {
+    return 'Score: $score/100';
+  }
+
+  @override
+  String get demonstrationScoreInvalid => 'Enter a score from 0 to 100.';
+
+  @override
+  String get demonstrationFeedbackRequired =>
+      'Add a comment to explain why you reject the demonstration.';
+
+  @override
+  String get demonstrationFeedbackTooLong =>
+      'The comment can have up to 1000 characters.';
+
+  @override
+  String get demonstrationsLoadError =>
+      'Could not load your final demonstrations';
+
+  @override
+  String get demonstrationVideoError => 'Could not open the video';
+
+  @override
+  String get demonstrationReviewError => 'Could not submit the score';
+
+  @override
+  String get demonstrationAlreadyReviewed =>
+      'This demonstration was already scored';
 }
