@@ -8,6 +8,7 @@ class VerifierReliability {
   final bool seniorVerifier;
   final int resolvedCasesCount;
   final int missedDeadlinesCount;
+  final bool founder; // S2 · fundador; senior solo si además tiene 90 o más de confiabilidad
 
   const VerifierReliability({
     required this.verifierUserId,
@@ -16,6 +17,7 @@ class VerifierReliability {
     required this.seniorVerifier,
     required this.resolvedCasesCount,
     required this.missedDeadlinesCount,
+    this.founder = false,
   });
 
   factory VerifierReliability.fromJson(Map<String, dynamic> json) => VerifierReliability(
@@ -25,6 +27,7 @@ class VerifierReliability {
         seniorVerifier: (json['seniorVerifier'] ?? false) as bool,
         resolvedCasesCount: (json['resolvedCasesCount'] as num? ?? 0).toInt(),
         missedDeadlinesCount: (json['missedDeadlinesCount'] as num? ?? 0).toInt(),
+        founder: (json['founder'] ?? false) as bool,
       );
 
   // El rango como se muestra en la app
