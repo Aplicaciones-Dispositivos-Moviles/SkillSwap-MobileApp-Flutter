@@ -3,9 +3,12 @@ import 'package:get_it/get_it.dart';
 
 import 'assessment/application/bloc/case_review_bloc.dart';
 import 'assessment/application/bloc/cases_bloc.dart';
+import 'assessment/application/bloc/final_demonstrations_bloc.dart';
 import 'assessment/application/bloc/reevaluation_bloc.dart';
 import 'assessment/application/bloc/review_deadline_bloc.dart';
+import 'assessment/domain/repositories/final_demonstration_repository.dart';
 import 'assessment/domain/repositories/verification_case_repository.dart';
+import 'assessment/infrastructure/repositories/final_demonstration_repository_impl.dart';
 import 'assessment/infrastructure/repositories/verification_case_repository_impl.dart';
 import 'iam/application/bloc/session_bloc.dart';
 import 'iam/application/services/push_token_sync.dart';
@@ -68,6 +71,7 @@ void setupServiceLocator({PushNotificationService push = const DisabledPushNotif
     () => DeviceTokenRepositoryImpl(dio: getIt<Dio>(), token: getIt<SessionToken>()),
   );
   getIt.registerLazySingleton<VerificationCaseRepository>(() => VerificationCaseRepositoryImpl(dio: getIt<Dio>()));
+  getIt.registerLazySingleton<FinalDemonstrationRepository>(() => FinalDemonstrationRepositoryImpl(dio: getIt<Dio>()));
   getIt.registerLazySingleton<ReputationRepository>(() => ReputationRepositoryImpl(dio: getIt<Dio>()));
   getIt.registerLazySingleton<RecognitionRepository>(() => RecognitionRepositoryImpl(dio: getIt<Dio>()));
   getIt.registerLazySingleton<ModerationRepository>(() => ModerationRepositoryImpl(dio: getIt<Dio>()));
@@ -87,6 +91,8 @@ void setupServiceLocator({PushNotificationService push = const DisabledPushNotif
         recognitionRepository: getIt<RecognitionRepository>(),
       ));
   getIt.registerFactory<CaseReviewBloc>(() => CaseReviewBloc(caseRepository: getIt<VerificationCaseRepository>()));
+  getIt.registerFactory<FinalDemonstrationsBloc>(
+      () => FinalDemonstrationsBloc(repository: getIt<FinalDemonstrationRepository>()));
   getIt.registerFactory<ReevaluationBloc>(() => ReevaluationBloc(caseRepository: getIt<VerificationCaseRepository>()));
   getIt.registerFactory<ReviewDeadlineBloc>(() => ReviewDeadlineBloc(caseRepository: getIt<VerificationCaseRepository>()));
   getIt.registerFactory<DisputesBloc>(() => DisputesBloc(moderationRepository: getIt<ModerationRepository>()));
