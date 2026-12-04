@@ -1208,6 +1208,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get verifierReinstateError => 'No se pudo reactivar al Verificador';
+
+  @override
+  String get openNotification => 'Abrir';
 }
 
 /// The translations for Spanish Castilian, as used in Latin America and the Caribbean (`es_419`).
@@ -2413,4 +2416,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get verifierReinstateError => 'No se pudo reactivar al Verificador';
+
+  @override
+  String get openNotification => 'Abrir';
 }
