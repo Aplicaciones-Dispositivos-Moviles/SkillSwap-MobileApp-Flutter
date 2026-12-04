@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../../shared/domain/utils/formatters.dart';
+import '../../../shared/presentation/media/media_viewer.dart';
 import '../../../shared/presentation/components/status_chip.dart';
 import '../../../shared/presentation/design/app_colors.dart';
 import '../../application/bloc/demonstration_review_bloc.dart';
@@ -63,12 +63,13 @@ class _DemonstrationReviewViewState extends State<DemonstrationReviewView> {
       listener: (context, state) async {
         final video = state.video;
         if (video != null) {
-          // Sin una app que abra el enlace, launchUrl devuelve false o lanza una excepción
-          final opened = await launchUrl(Uri.parse(video.url), mode: LaunchMode.externalApplication)
-              .catchError((Object _) => false);
-          if (!opened && context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.demonstrationVideoError)));
-          }
+          // El video se reproduce dentro de la app con el enlace recién firmado
+          await openMedia(
+            context,
+            video.url,
+            contentType: video.contentType,
+            title: skillLabel(state.demonstration.skillTag),
+          );
         }
         if (state.error != null && context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.error!)));
