@@ -148,13 +148,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get notVerifierTitle => 'Aún no eres Verificador';
-
-  @override
-  String get notVerifierMessage =>
-      'Completa un nodo de tu ruta en la app del Estudiante y habilítate como Verificador de esa habilidad para recibir casos.';
-
-  @override
   String get checkAgain => 'Volver a revisar';
 
   @override
@@ -607,7 +600,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get disputesIntro =>
-      'Certificados sospechosos que te tocan decidir. La revisión es ciega: no ves de quién es el certificado.';
+      'Certificados sospechosos y decisiones reportadas que te tocan decidir. La revisión es ciega: no ves quién es el Estudiante.';
 
   @override
   String get filterPending => 'Pendientes';
@@ -641,7 +634,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get yourObservations => 'Tus observaciones';
 
   @override
-  String get openDisputeHint => 'abrir el certificado en revisión';
+  String get openDisputeHint => 'abrir la disputa';
 
   @override
   String get sourceSuspiciousCertificate => 'Certificado sospechoso';
@@ -1363,6 +1356,139 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pauseVideo => 'Pausar';
+
+  @override
+  String skillsSummary(String first, int count) {
+    return '$first · +$count más';
+  }
+
+  @override
+  String get accountMenu => 'Cuenta';
+
+  @override
+  String get creditsNote =>
+      'Los SkillCredits no se compran ni se transfieren: los ganas resolviendo casos.';
+
+  @override
+  String get seeAll => 'Ver todo';
+
+  @override
+  String rankTitle(String rank) {
+    return 'Rango $rank';
+  }
+
+  @override
+  String moreSkills(int count) {
+    return ' · +$count más';
+  }
+
+  @override
+  String get sourceUserReport => 'Reporte de un Estudiante';
+
+  @override
+  String reportOnCase(String code) {
+    return 'Reporte del caso $code';
+  }
+
+  @override
+  String get reportIntro =>
+      'Un Estudiante reportó la decisión de un Verificador. Revisa el caso y decide si merece una sanción.';
+
+  @override
+  String get reportedCase => 'Caso reportado';
+
+  @override
+  String get reportedDecisionLabel => 'Decisión reportada';
+
+  @override
+  String get reportedNotesLabel => 'Notas del Verificador';
+
+  @override
+  String get noReportedNotes => 'El Verificador no dejó notas.';
+
+  @override
+  String get studentReason => 'Motivo del Estudiante';
+
+  @override
+  String get dismissReport => 'Desestimar';
+
+  @override
+  String get sanctionVerifier => 'Sancionar';
+
+  @override
+  String get dismissReportQuestion => '¿Desestimar el reporte?';
+
+  @override
+  String get dismissReportWarning =>
+      'El reporte se cierra y el Verificador conserva su confiabilidad. Escribe tus observaciones.';
+
+  @override
+  String get sanctionVerifierQuestion => '¿Sancionar al Verificador?';
+
+  @override
+  String get sanctionVerifierWarning =>
+      'Al Verificador que decidió el caso se le restan 25 puntos de confiabilidad. No se puede deshacer. Escribe tus observaciones.';
+
+  @override
+  String get sanctionHint =>
+      'Sancionar le resta 25 puntos de confiabilidad al Verificador.';
+
+  @override
+  String get outcomeDismissed => 'Reporte desestimado';
+
+  @override
+  String get outcomeSanctioned => 'Verificador sancionado';
+
+  @override
+  String get caseTypeCertificate => 'Certificado por revisar';
+
+  @override
+  String get certificateCaseHint =>
+      'El Estudiante vinculó este certificado a un nodo. Apruébalo si es auténtico y cubre la habilidad.';
+
+  @override
+  String get criterionAuthenticity => 'Autenticidad';
+
+  @override
+  String get criterionAuthenticityHint =>
+      'El archivo es legible, no tiene alteraciones y coincide con la verificación oficial, si la hay.';
+
+  @override
+  String get criterionSkillMatch => 'Cubre la habilidad';
+
+  @override
+  String get criterionSkillMatchHint =>
+      'El curso del certificado cubre la habilidad de este nodo.';
+
+  @override
+  String get approveCertificateCaseWarning =>
+      'El certificado quedará verificado y el nodo del Estudiante quedará completado.';
+
+  @override
+  String get rejectCertificateCaseWarning =>
+      'El certificado quedará rechazado. El Estudiante verá tus notas de la rúbrica.';
+
+  @override
+  String get becomeVerifierTitle => 'Cómo ser Verificador';
+
+  @override
+  String get becomeVerifierIntro =>
+      'Aún no eres Verificador. Así te habilitas:';
+
+  @override
+  String get becomeVerifierStepPath =>
+      'Completa tu ruta de aprendizaje en la app del Estudiante.';
+
+  @override
+  String get becomeVerifierStepDemonstration =>
+      'Aprueba la demostración final con 70 o más.';
+
+  @override
+  String get becomeVerifierStepEnabled =>
+      'Quedas habilitado como Verificador en todas las habilidades de esa ruta.';
+
+  @override
+  String get becomeVerifierNoExam => 'No hay examen de ingreso.';
 }
 
 /// The translations for Spanish Castilian, as used in Latin America and the Caribbean (`es_419`).
@@ -1508,13 +1634,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   }
 
   @override
-  String get notVerifierTitle => 'Aún no eres Verificador';
-
-  @override
-  String get notVerifierMessage =>
-      'Completa un nodo de tu ruta en la app del Estudiante y habilítate como Verificador de esa habilidad para recibir casos.';
-
-  @override
   String get checkAgain => 'Volver a revisar';
 
   @override
@@ -1967,7 +2086,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get disputesIntro =>
-      'Certificados sospechosos que te tocan decidir. La revisión es ciega: no ves de quién es el certificado.';
+      'Certificados sospechosos y decisiones reportadas que te tocan decidir. La revisión es ciega: no ves quién es el Estudiante.';
 
   @override
   String get filterPending => 'Pendientes';
@@ -2001,7 +2120,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get yourObservations => 'Tus observaciones';
 
   @override
-  String get openDisputeHint => 'abrir el certificado en revisión';
+  String get openDisputeHint => 'abrir la disputa';
 
   @override
   String get sourceSuspiciousCertificate => 'Certificado sospechoso';
@@ -2723,4 +2842,137 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get pauseVideo => 'Pausar';
+
+  @override
+  String skillsSummary(String first, int count) {
+    return '$first · +$count más';
+  }
+
+  @override
+  String get accountMenu => 'Cuenta';
+
+  @override
+  String get creditsNote =>
+      'Los SkillCredits no se compran ni se transfieren: los ganas resolviendo casos.';
+
+  @override
+  String get seeAll => 'Ver todo';
+
+  @override
+  String rankTitle(String rank) {
+    return 'Rango $rank';
+  }
+
+  @override
+  String moreSkills(int count) {
+    return ' · +$count más';
+  }
+
+  @override
+  String get sourceUserReport => 'Reporte de un Estudiante';
+
+  @override
+  String reportOnCase(String code) {
+    return 'Reporte del caso $code';
+  }
+
+  @override
+  String get reportIntro =>
+      'Un Estudiante reportó la decisión de un Verificador. Revisa el caso y decide si merece una sanción.';
+
+  @override
+  String get reportedCase => 'Caso reportado';
+
+  @override
+  String get reportedDecisionLabel => 'Decisión reportada';
+
+  @override
+  String get reportedNotesLabel => 'Notas del Verificador';
+
+  @override
+  String get noReportedNotes => 'El Verificador no dejó notas.';
+
+  @override
+  String get studentReason => 'Motivo del Estudiante';
+
+  @override
+  String get dismissReport => 'Desestimar';
+
+  @override
+  String get sanctionVerifier => 'Sancionar';
+
+  @override
+  String get dismissReportQuestion => '¿Desestimar el reporte?';
+
+  @override
+  String get dismissReportWarning =>
+      'El reporte se cierra y el Verificador conserva su confiabilidad. Escribe tus observaciones.';
+
+  @override
+  String get sanctionVerifierQuestion => '¿Sancionar al Verificador?';
+
+  @override
+  String get sanctionVerifierWarning =>
+      'Al Verificador que decidió el caso se le restan 25 puntos de confiabilidad. No se puede deshacer. Escribe tus observaciones.';
+
+  @override
+  String get sanctionHint =>
+      'Sancionar le resta 25 puntos de confiabilidad al Verificador.';
+
+  @override
+  String get outcomeDismissed => 'Reporte desestimado';
+
+  @override
+  String get outcomeSanctioned => 'Verificador sancionado';
+
+  @override
+  String get caseTypeCertificate => 'Certificado por revisar';
+
+  @override
+  String get certificateCaseHint =>
+      'El Estudiante vinculó este certificado a un nodo. Apruébalo si es auténtico y cubre la habilidad.';
+
+  @override
+  String get criterionAuthenticity => 'Autenticidad';
+
+  @override
+  String get criterionAuthenticityHint =>
+      'El archivo es legible, no tiene alteraciones y coincide con la verificación oficial, si la hay.';
+
+  @override
+  String get criterionSkillMatch => 'Cubre la habilidad';
+
+  @override
+  String get criterionSkillMatchHint =>
+      'El curso del certificado cubre la habilidad de este nodo.';
+
+  @override
+  String get approveCertificateCaseWarning =>
+      'El certificado quedará verificado y el nodo del Estudiante quedará completado.';
+
+  @override
+  String get rejectCertificateCaseWarning =>
+      'El certificado quedará rechazado. El Estudiante verá tus notas de la rúbrica.';
+
+  @override
+  String get becomeVerifierTitle => 'Cómo ser Verificador';
+
+  @override
+  String get becomeVerifierIntro =>
+      'Aún no eres Verificador. Así te habilitas:';
+
+  @override
+  String get becomeVerifierStepPath =>
+      'Completa tu ruta de aprendizaje en la app del Estudiante.';
+
+  @override
+  String get becomeVerifierStepDemonstration =>
+      'Aprueba la demostración final con 70 o más.';
+
+  @override
+  String get becomeVerifierStepEnabled =>
+      'Quedas habilitado como Verificador en todas las habilidades de esa ruta.';
+
+  @override
+  String get becomeVerifierNoExam => 'No hay examen de ingreso.';
 }

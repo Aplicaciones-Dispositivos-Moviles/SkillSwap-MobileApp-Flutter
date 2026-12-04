@@ -10,6 +10,7 @@ import '../../../recognition/presentation/views/skillcredits_view.dart';
 import '../../../reputation/application/bloc/metrics_bloc.dart';
 import '../../../reputation/presentation/views/metrics_view.dart';
 import '../../../service_locator.dart';
+import '../design/app_colors.dart';
 
 // Navegación del Verificador (barra inferior de los mock-ups 13, 25 y 29).
 // La pestaña Métricas solo aparece para el Verificador senior.
@@ -45,35 +46,40 @@ class _MainLayoutState extends State<MainLayout> {
             if (senior) const MetricsView(),
           ];
           final index = _index.clamp(0, pages.length - 1);
+          // The badge stays on the Cases tab when it is selected, as in the mock-ups
+          Widget casesIcon(IconData icon) => Badge(
+                isLabelVisible: pending > 0,
+                // El número del badge se anuncia completo en el tooltip ("3 pending cases")
+                label: ExcludeSemantics(child: Text('$pending')),
+                child: Icon(icon),
+              );
           return Scaffold(
             body: IndexedStack(index: index, children: pages),
-            bottomNavigationBar: NavigationBar(
-              selectedIndex: index,
-              onDestinationSelected: (value) => setState(() => _index = value),
-              destinations: [
-                NavigationDestination(
-                  icon: Badge(
-                    isLabelVisible: pending > 0,
-                    // El número del badge se anuncia completo en el tooltip ("3 pending cases")
-                    label: ExcludeSemantics(child: Text('$pending')),
-                    child: const Icon(Icons.inbox_outlined),
-                  ),
-                  selectedIcon: const Icon(Icons.inbox),
-                  label: l10n.navCases,
-                  tooltip: pending > 0 ? l10n.pendingCasesTooltip(pending) : l10n.navCases,
-                ),
-                const NavigationDestination(
-                  icon: Icon(Icons.toll_outlined),
-                  selectedIcon: Icon(Icons.toll),
-                  label: 'SkillCredits',
-                ),
-                if (senior)
+            bottomNavigationBar: DecoratedBox(
+              decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.neutralSurface))),
+              child: NavigationBar(
+                selectedIndex: index,
+                onDestinationSelected: (value) => setState(() => _index = value),
+                destinations: [
                   NavigationDestination(
-                    icon: const Icon(Icons.insights_outlined),
-                    selectedIcon: const Icon(Icons.insights),
-                    label: l10n.navMetrics,
+                    icon: casesIcon(Icons.inbox_outlined),
+                    selectedIcon: casesIcon(Icons.inbox),
+                    label: l10n.navCases,
+                    tooltip: pending > 0 ? l10n.pendingCasesTooltip(pending) : l10n.navCases,
                   ),
-              ],
+                  const NavigationDestination(
+                    icon: Icon(Icons.toll_outlined),
+                    selectedIcon: Icon(Icons.toll),
+                    label: 'SkillCredits',
+                  ),
+                  if (senior)
+                    NavigationDestination(
+                      icon: const Icon(Icons.insights_outlined),
+                      selectedIcon: const Icon(Icons.insights),
+                      label: l10n.navMetrics,
+                    ),
+                ],
+              ),
             ),
           );
         },

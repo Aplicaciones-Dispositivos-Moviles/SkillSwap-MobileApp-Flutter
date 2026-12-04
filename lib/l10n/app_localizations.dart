@@ -345,18 +345,6 @@ abstract class AppLocalizations {
   /// **'Hi, {name}'**
   String greeting(String name);
 
-  /// No description provided for @notVerifierTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'You are not a Verifier yet'**
-  String get notVerifierTitle;
-
-  /// No description provided for @notVerifierMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Complete a node of your path in the Student app and become a Verifier for that skill to receive cases.'**
-  String get notVerifierMessage;
-
   /// No description provided for @checkAgain.
   ///
   /// In en, this message translates to:
@@ -1074,7 +1062,7 @@ abstract class AppLocalizations {
   /// No description provided for @disputesIntro.
   ///
   /// In en, this message translates to:
-  /// **'Suspicious certificates you have to decide on. The review is blind: you do not see who owns the certificate.'**
+  /// **'Suspicious certificates and reported decisions you have to decide on. The review is blind: you do not see who the Student is.'**
   String get disputesIntro;
 
   /// No description provided for @filterPending.
@@ -1134,7 +1122,7 @@ abstract class AppLocalizations {
   /// No description provided for @openDisputeHint.
   ///
   /// In en, this message translates to:
-  /// **'open the certificate under review'**
+  /// **'open the dispute'**
   String get openDisputeHint;
 
   /// No description provided for @sourceSuspiciousCertificate.
@@ -2348,6 +2336,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pause'**
   String get pauseVideo;
+
+  /// No description provided for @skillsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} · +{count} more'**
+  String skillsSummary(String first, int count);
+
+  /// No description provided for @accountMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountMenu;
+
+  /// No description provided for @creditsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'SkillCredits can\'t be bought or transferred: you earn them by resolving cases.'**
+  String get creditsNote;
+
+  /// No description provided for @seeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get seeAll;
+
+  /// No description provided for @rankTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{rank} rank'**
+  String rankTitle(String rank);
+
+  /// No description provided for @moreSkills.
+  ///
+  /// In en, this message translates to:
+  /// **' · +{count} more'**
+  String moreSkills(int count);
+
+  /// No description provided for @sourceUserReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Student report'**
+  String get sourceUserReport;
+
+  /// No description provided for @reportOnCase.
+  ///
+  /// In en, this message translates to:
+  /// **'Report on case {code}'**
+  String reportOnCase(String code);
+
+  /// No description provided for @reportIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A Student reported a Verifier\'s decision. Check the case and decide whether it deserves a sanction.'**
+  String get reportIntro;
+
+  /// No description provided for @reportedCase.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported case'**
+  String get reportedCase;
+
+  /// No description provided for @reportedDecisionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported decision'**
+  String get reportedDecisionLabel;
+
+  /// No description provided for @reportedNotesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifier\'s notes'**
+  String get reportedNotesLabel;
+
+  /// No description provided for @noReportedNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'The Verifier left no notes.'**
+  String get noReportedNotes;
+
+  /// No description provided for @studentReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Student\'s reason'**
+  String get studentReason;
+
+  /// No description provided for @dismissReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get dismissReport;
+
+  /// No description provided for @sanctionVerifier.
+  ///
+  /// In en, this message translates to:
+  /// **'Sanction'**
+  String get sanctionVerifier;
+
+  /// No description provided for @dismissReportQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss the report?'**
+  String get dismissReportQuestion;
+
+  /// No description provided for @dismissReportWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The report is closed and the Verifier keeps their reliability. Write your observations.'**
+  String get dismissReportWarning;
+
+  /// No description provided for @sanctionVerifierQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Sanction the Verifier?'**
+  String get sanctionVerifierQuestion;
+
+  /// No description provided for @sanctionVerifierWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The Verifier who decided the case loses 25 reliability points. This cannot be undone. Write your observations.'**
+  String get sanctionVerifierWarning;
+
+  /// No description provided for @sanctionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sanctioning subtracts 25 reliability points from the Verifier.'**
+  String get sanctionHint;
+
+  /// No description provided for @outcomeDismissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Report dismissed'**
+  String get outcomeDismissed;
+
+  /// No description provided for @outcomeSanctioned.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifier sanctioned'**
+  String get outcomeSanctioned;
+
+  /// No description provided for @caseTypeCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate to review'**
+  String get caseTypeCertificate;
+
+  /// No description provided for @certificateCaseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The Student linked this certificate to a node. Approve it if it is authentic and covers the skill.'**
+  String get certificateCaseHint;
+
+  /// No description provided for @criterionAuthenticity.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticity'**
+  String get criterionAuthenticity;
+
+  /// No description provided for @criterionAuthenticityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is readable, unaltered and matches the official verification, if there is one.'**
+  String get criterionAuthenticityHint;
+
+  /// No description provided for @criterionSkillMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Covers the skill'**
+  String get criterionSkillMatch;
+
+  /// No description provided for @criterionSkillMatchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The course of the certificate covers the skill of this node.'**
+  String get criterionSkillMatchHint;
+
+  /// No description provided for @approveCertificateCaseWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The certificate will be verified and the Student\'s node will be completed.'**
+  String get approveCertificateCaseWarning;
+
+  /// No description provided for @rejectCertificateCaseWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The certificate will be rejected. The Student will see your rubric notes.'**
+  String get rejectCertificateCaseWarning;
+
+  /// No description provided for @becomeVerifierTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to become a Verifier'**
+  String get becomeVerifierTitle;
+
+  /// No description provided for @becomeVerifierIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not a Verifier yet. This is how you become one:'**
+  String get becomeVerifierIntro;
+
+  /// No description provided for @becomeVerifierStepPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete your learning path in the Student app.'**
+  String get becomeVerifierStepPath;
+
+  /// No description provided for @becomeVerifierStepDemonstration.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass the final demonstration with a score of 70 or more.'**
+  String get becomeVerifierStepDemonstration;
+
+  /// No description provided for @becomeVerifierStepEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'You are then enabled as a Verifier in every skill of that path.'**
+  String get becomeVerifierStepEnabled;
+
+  /// No description provided for @becomeVerifierNoExam.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no entry exam.'**
+  String get becomeVerifierNoExam;
 }
 
 class _AppLocalizationsDelegate

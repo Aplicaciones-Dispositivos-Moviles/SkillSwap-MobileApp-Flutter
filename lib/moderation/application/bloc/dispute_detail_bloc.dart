@@ -10,12 +10,14 @@ part 'dispute_detail_event.dart';
 part 'dispute_detail_state.dart';
 
 // US35 · Resolución de un certificado sospechoso: el Verificador revisa la evidencia y lo verifica o lo rechaza.
+// S3 · Resolución del reporte de una decisión: el senior lo desestima o sanciona al Verificador que decidió.
 class DisputeDetailBloc extends Bloc<DisputeDetailEvent, DisputeDetailState> {
   final ModerationRepository moderationRepository;
 
   DisputeDetailBloc({required this.moderationRepository}) : super(const DisputeDetailLoading()) {
     on<DisputeEvidenceRequested>(_onRequested);
     on<DisputeResolutionSubmitted>(_onSubmitted);
+    on<ReportResolutionSubmitted>(_onReportSubmitted);
   }
 
   Future<void> _onRequested(DisputeEvidenceRequested event, Emitter<DisputeDetailState> emit) async {
@@ -27,12 +29,32 @@ class DisputeDetailBloc extends Bloc<DisputeDetailEvent, DisputeDetailState> {
     }
   }
 
-  Future<void> _onSubmitted(DisputeResolutionSubmitted event, Emitter<DisputeDetailState> emit) async {
+  // Cada decisión aplica solo a su tipo de disputa: un reporte no se verifica ni un certificado se sanciona
+  Future<void> _onSubmitted(DisputeResolutionSubmitted event, Emitter<DisputeDetailState> emit) => _submit(
+        emit,
+        report: false,
+        outcome: event.verify ? Dispute.upheld : Dispute.overturned,
+        rawNotes: event.notes,
+      );
+
+  Future<void> _onReportSubmitted(ReportResolutionSubmitted event, Emitter<DisputeDetailState> emit) => _submit(
+        emit,
+        report: true,
+        outcome: event.sanction ? Dispute.sanctioned : Dispute.dismissed,
+        rawNotes: event.notes,
+      );
+
+  Future<void> _submit(
+    Emitter<DisputeDetailState> emit, {
+    required bool report,
+    required String outcome,
+    required String rawNotes,
+  }) async {
     final current = state;
     if (current is! DisputeDetailLoaded || current.submitting) return;
     final evidence = current.evidence;
-    if (!evidence.dispute.isPending) return;
-    final notes = event.notes.trim();
+    if (!evidence.dispute.isPending || evidence.dispute.isUserReport != report) return;
+    final notes = rawNotes.trim();
     if (notes.isEmpty) {
       emit(DisputeDetailLoaded(evidence, error: L10n.current.observationsRequired));
       return;
@@ -45,7 +67,7 @@ class DisputeDetailBloc extends Bloc<DisputeDetailEvent, DisputeDetailState> {
     try {
       final resolved = await moderationRepository.resolveDispute(
         evidence.dispute.id,
-        outcome: event.verify ? Dispute.upheld : Dispute.overturned,
+        outcome: outcome,
         resolutionNotes: notes,
       );
       emit(DisputeResolved(evidence, resolved));

@@ -8,6 +8,7 @@ import '../../../shared/presentation/design/app_colors.dart';
 import '../../application/bloc/store_bloc.dart';
 import '../../application/bloc/wallet_bloc.dart';
 import '../../domain/models/redeemable_benefit.dart';
+import 'benefit_icon.dart';
 
 // US32 · Tienda de beneficios: se canjea con SkillCredits tras confirmar con el dispositivo.
 // Usa el WalletBloc de SkillCredits para el saldo, así que un canje lo refresca ahí también.
@@ -145,13 +146,6 @@ class _BenefitCard extends StatelessWidget {
     required this.onRedeem,
   });
 
-  IconData get _icon => switch (benefit) {
-        RedeemableBenefit.badge => Icons.military_tech_outlined,
-        RedeemableBenefit.contributionCertificate => Icons.workspace_premium_outlined,
-        RedeemableBenefit.advancedPathUnlock => Icons.alt_route,
-        RedeemableBenefit.sponsoredCertification => Icons.verified_outlined,
-      };
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -177,7 +171,7 @@ class _BenefitCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(color: AppColors.successContainer, borderRadius: BorderRadius.circular(12)),
-                    child: Icon(_icon, color: AppColors.success),
+                    child: Icon(benefit.icon, color: AppColors.success),
                   ),
                   const SizedBox(width: 12),
                   Expanded(child: Text(benefit.title, style: text.titleSmall)),

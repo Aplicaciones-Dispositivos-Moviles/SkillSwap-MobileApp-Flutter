@@ -189,7 +189,18 @@ DisputeEvidence _evidence(int id, {bool resolved = false, bool withCertificate =
           : null,
     });
 
+// S3 · Una disputa abierta por el reporte de un Estudiante sobre la decisión de un Verificador.
+Map<String, dynamic> reportDisputeJson(int id, {bool resolved = false, String? outcome}) => {
+      'id': id, 'sourceType': 'UserReport', 'sourceReferenceId': 2057, 'verificationCaseId': 2057,
+      'reportedVerifierUserId': 12, 'reason': 'No revisó la evidencia, solo rechazó',
+      'reportedDecision': 'Rejected', 'reportedNotes': 'Funcionalidad: Insuficiente',
+      'status': resolved ? 'Resolved' : 'Pending', 'outcome': resolved ? (outcome ?? 'Dismissed') : null,
+      'resolutionNotes': resolved ? 'La evidencia sí se revisó' : null, 'assignedToSenior': true,
+      'raisedAt': '2026-12-01T10:00:00Z', 'resolvedAt': resolved ? '2026-12-02T10:00:00Z' : null,
+    };
+
 class FakeModerationRepository implements ModerationRepository {
+  bool userReport = false; // las disputas son reportes de Estudiantes en lugar de certificados sospechosos
   bool forbid = false;
   bool fail = false;
   bool? askedForResolved;
@@ -205,12 +216,16 @@ class FakeModerationRepository implements ModerationRepository {
     askedForResolved = resolved;
     if (forbid) throw const ApiException('No eres un Verificador habilitado', status: 403);
     if (fail) throw const ApiException('Sin conexión', status: 503);
+    if (userReport) return [Dispute.fromJson(reportDisputeJson(3, resolved: resolved))];
     return resolved ? [_dispute(9, resolved: true)] : [_dispute(1), _dispute(2)];
   }
 
   @override
   Future<DisputeEvidence> getEvidence(int disputeId) async {
     if (forbid) throw const ApiException('No eres el revisor de esta disputa', status: 403);
+    if (userReport) {
+      return DisputeEvidence.fromJson({'dispute': reportDisputeJson(disputeId, resolved: resolvedEvidence)});
+    }
     return _evidence(disputeId, resolved: resolvedEvidence, withCertificate: !missingCertificate);
   }
 
@@ -220,6 +235,10 @@ class FakeModerationRepository implements ModerationRepository {
     resolvedId = disputeId;
     sentOutcome = outcome;
     sentNotes = resolutionNotes;
+    if (userReport) {
+      return Dispute.fromJson(reportDisputeJson(disputeId, resolved: true, outcome: outcome)
+        ..['resolutionNotes'] = resolutionNotes);
+    }
     return Dispute.fromJson({
       'id': disputeId, 'sourceType': 'CertificateReview', 'sourceReferenceId': 40 + disputeId,
       'reason': 'DuplicateFile', 'status': 'Resolved', 'outcome': outcome, 'resolutionNotes': resolutionNotes,
